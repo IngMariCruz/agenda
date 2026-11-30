@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# secretos de las funciones de Supabase
+supabase/functions/.env
