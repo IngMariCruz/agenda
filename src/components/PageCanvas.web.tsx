@@ -601,7 +601,8 @@ const TextBlockView = memo(function TextBlockView({
       className={`tb${focused ? ' tb-focus' : ''}${block.w ? ' tb-fixed' : ''}`}
       style={{ left: block.x, top: block.y, width: block.w || undefined }}
     >
-      <div className="tb-handle" onPointerDown={startDrag} title="Arrastra para mover">
+      {/* Con el dedo, el cuadro solo se mueve si antes se tocó para editarlo; así desplazarse no lo arrastra. */}
+      <div className="tb-handle" onPointerDown={(e) => (e.pointerType !== 'touch' || focused) && startDrag(e)} title="Arrastra para mover">
         <span />
       </div>
       <div
@@ -667,7 +668,7 @@ const TextBlockView = memo(function TextBlockView({
           }
         }}
       />
-      <div className="tb-resize" onPointerDown={startResize} title="Arrastra para cambiar el ancho" />
+      <div className="tb-resize" onPointerDown={(e) => (e.pointerType !== 'touch' || focused) && startResize(e)} title="Arrastra para cambiar el ancho" />
     </div>
   );
 });
@@ -721,7 +722,15 @@ const ImageBlockView = memo(function ImageBlockView({
   });
 
   return (
-    <div className={`ib${selected ? ' ib-sel' : ''}`} style={{ left: block.x, top: block.y, width: block.w, height: block.h }} onPointerDown={startDrag}>
+    <div
+      className={`ib${selected ? ' ib-sel' : ''}`}
+      style={{ left: block.x, top: block.y, width: block.w, height: block.h }}
+      onPointerDown={(e) => {
+        // Con el dedo, el primer toque solo selecciona la imagen; el segundo ya la mueve.
+        if (e.pointerType === 'touch' && !selected) onSelect(block.id);
+        else startDrag(e);
+      }}
+    >
       {url ? <img src={url} alt="" draggable={false} /> : <div className="ib-loading">{failed ? 'No se pudo cargar la imagen' : 'Cargando imagen…'}</div>}
       {selected && (
         <>

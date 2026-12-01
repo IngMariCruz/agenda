@@ -61,6 +61,9 @@ interface EditorValue extends Settings {
   setRibbonTab(t: RibbonTab): void;
   navOpen: boolean;
   setNavOpen(v: boolean): void;
+  /** Pantalla completa: solo la hoja y su barra, como en una app de notas. */
+  focusMode: boolean;
+  setFocusMode(v: boolean): void;
   paper: Paper;
   setPaperState(p: Paper): void;
   /** Lienzo de la página abierta (para leer desde manejadores de eventos). */
@@ -78,6 +81,7 @@ export function EditorProvider({ children, wide }: { children: React.ReactNode; 
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>('inicio');
   const [navOpen, setNavOpen] = useState(wide);
+  const [focusMode, setFocusMode] = useState(false);
   const [paper, setPaperState] = useState<Paper>('none');
   const [dictating, setDictating] = useState(false);
   const [interim, setInterim] = useState('');
@@ -156,6 +160,8 @@ export function EditorProvider({ children, wide }: { children: React.ReactNode; 
       setRibbonTab,
       navOpen,
       setNavOpen,
+      focusMode,
+      setFocusMode,
       paper,
       setPaperState,
       canvas,
@@ -164,7 +170,7 @@ export function EditorProvider({ children, wide }: { children: React.ReactNode; 
       interim,
       toggleDictation,
     }),
-    [settings, set, ribbonTab, navOpen, paper, registerCanvas, dictating, interim, toggleDictation],
+    [settings, set, ribbonTab, navOpen, focusMode, paper, registerCanvas, dictating, interim, toggleDictation],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
