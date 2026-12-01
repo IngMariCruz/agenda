@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, SafeAreaView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, SafeAreaView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AuthScreen } from './src/components/AuthScreen';
 import { BottomNav, MoreSheet } from './src/components/BottomNav';
@@ -80,6 +80,16 @@ function Shell() {
   // Inicio y Descarga tienen una vista propia cuando no hay separador elegido.
   const home = !!notebook?.ecosystem && !!HOME_TABS[notebook.ecosystem] && !ws.selection.sectionId;
 
+  // Pantalla completa: solo tiene sentido con una hoja abierta.
+  const focus = ed.focusMode && !home && !!section && !!ws.page && !ws.loading;
+  const { focusMode, setFocusMode } = ed;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !focusMode) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFocusMode(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [focusMode, setFocusMode]);
+
   let content: React.ReactNode;
   if (ws.loading) content = <Splash light />;
   else if (!notebook) content = <EmptyPage />;
@@ -96,6 +106,37 @@ function Shell() {
       </View>
     );
 
+  const overlays = (
+    <>
+      {ed.dictating && (
+        <View style={styles.dictation} pointerEvents="none">
+          <View style={styles.dictationDot} />
+          <Icon name="microphone" size={18} color="#fff" />
+          <Text style={styles.dictationText} numberOfLines={1}>{ed.interim || 'Escuchando… habla con calma'}</Text>
+        </View>
+      )}
+      {ws.toast && (
+        <View style={[styles.toast, !wide && !focus && { bottom: 104 }]} pointerEvents="none">
+          <Text style={styles.toastText}>{ws.toast}</Text>
+        </View>
+      )}
+    </>
+  );
+
+  if (focus) {
+    return (
+      <SafeAreaView style={styles.app}>
+        <View style={[styles.focus, wide && styles.focusWide]}>
+          <View style={[styles.editor, !wide && styles.editorFull]}>
+            <Ribbon />
+            <PageCanvas />
+          </View>
+        </View>
+        {overlays}
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.app}>
       <View style={styles.row}>
@@ -104,7 +145,7 @@ function Shell() {
           <TopBar compact={!wide} />
           <View style={[styles.main, !wide && styles.mainCompact]}>
             <View style={styles.inner}>
-              {notebook && !ws.loading ? <ModuleHeader notebook={notebook} compact={!wide || !home} /> : null}
+              {notebook && !ws.loading ? <ModuleHeader notebook={notebook} compact={!wide || !home} slim={!wide && !home} /> : null}
               {notebook && !ws.loading ? <SectionChips notebook={notebook} /> : null}
               {content}
             </View>
@@ -114,19 +155,7 @@ function Shell() {
       </View>
 
       {!wide && more && <MoreSheet onClose={() => setMore(false)} />}
-
-      {ed.dictating && (
-        <View style={styles.dictation} pointerEvents="none">
-          <View style={styles.dictationDot} />
-          <Icon name="microphone" size={18} color="#fff" />
-          <Text style={styles.dictationText} numberOfLines={1}>{ed.interim || 'Escuchando… habla con calma'}</Text>
-        </View>
-      )}
-      {ws.toast && (
-        <View style={[styles.toast, !wide && { bottom: 104 }]} pointerEvents="none">
-          <Text style={styles.toastText}>{ws.toast}</Text>
-        </View>
-      )}
+      {overlays}
     </SafeAreaView>
   );
 }
@@ -166,6 +195,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...cardShadow,
   },
+  focus: { flex: 1 },
+  focusWide: { padding: 16 },
+  editorFull: { borderRadius: 0, borderWidth: 0 },
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   splashLight: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   dictation: {

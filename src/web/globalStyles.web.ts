@@ -50,11 +50,12 @@ input, textarea { outline: none; }
 .tb.tb-fixed { max-width: none; }
 .tb:hover { border-color: #EADCEE; }
 .tb.tb-focus { border-color: #D9C5E6; background: rgba(253, 248, 253, 0.6); box-shadow: 0 6px 18px rgba(99, 49, 167, 0.06); }
-.tb-handle { height: 12px; margin: 0 -8px 2px; background: transparent; cursor: move; display: flex; justify-content: center; align-items: center; touch-action: none; border-radius: 12px 12px 0 0; }
+.tb-handle { height: 12px; margin: 0 -8px 2px; background: transparent; cursor: move; display: flex; justify-content: center; align-items: center; touch-action: pan-x pan-y; border-radius: 12px 12px 0 0; }
 .tb:hover .tb-handle, .tb.tb-focus .tb-handle { background: #F3E6F3; }
 .tb-handle span { width: 28px; height: 4px; border-radius: 4px; background: transparent; }
 .tb:hover .tb-handle span, .tb.tb-focus .tb-handle span { background: #CFB2D6; }
-.tb-resize { position: absolute; right: -4px; top: 12px; bottom: 0; width: 8px; cursor: ew-resize; touch-action: none; }
+.tb-resize { position: absolute; right: -4px; top: 12px; bottom: 0; width: 8px; cursor: ew-resize; touch-action: pan-x pan-y; }
+.tb.tb-focus .tb-handle, .tb.tb-focus .tb-resize { touch-action: none; }
 .tb:hover .tb-resize::after, .tb.tb-focus .tb-resize::after { content: ''; position: absolute; right: 3px; top: 30%; bottom: 30%; width: 3px; border-radius: 3px; background: #CFB2D6; }
 
 .rt-editor { outline: none; min-height: 1.4em; font-family: ${pageFont}; font-size: 14px; line-height: 1.6; color: ${colors.text}; word-wrap: break-word; cursor: text; }
@@ -78,12 +79,25 @@ input, textarea { outline: none; }
 .rt-editor .tag-question::before { content: '?'; position: absolute; inset: 0; border-radius: 50%; background: ${accents.magenta}; color: #fff; font: bold 11px/16px ${font}; text-align: center; }
 
 /* ---------- imágenes ---------- */
-.ib { position: absolute; z-index: 2; cursor: move; touch-action: none; }
+.ib { position: absolute; z-index: 2; cursor: move; touch-action: pan-x pan-y; }
+.ib.ib-sel { touch-action: none; }
 .ib img { width: 100%; height: 100%; display: block; border-radius: 14px; user-select: none; -webkit-user-drag: none; }
 .ib.ib-sel { outline: 2px solid ${accents.violet}; outline-offset: 2px; border-radius: 14px; }
 .ib-loading { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #F3E6F3; color: ${colors.textMuted}; font-size: 12px; }
 .ib-resize { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 7px; background: #fff; border: 2px solid ${accents.violet}; cursor: nwse-resize; }
 .ib-delete { position: absolute; top: -12px; right: -12px; width: 26px; height: 26px; border-radius: 13px; border: 1px solid ${colors.border}; background: #fff; color: ${colors.danger}; font-size: 16px; line-height: 22px; cursor: pointer; box-shadow: 0 2px 8px rgba(99,49,167,.15); }
+/* ---------- celular: letra más grande y renglones que caben en la pantalla ---------- */
+@media (max-width: 899px) {
+  .rt-editor { font-size: 16px; line-height: 1.55; }
+  .rt-editor h1 { font-size: 24px; }
+  .rt-editor h2 { font-size: 20px; }
+  .rt-editor h3 { font-size: 17px; }
+  .rt-editor .tag { width: 18px; height: 18px; vertical-align: -4px; }
+  .tb, .tb.tb-fixed { max-width: calc(100vw - 64px); }
+  .tb { padding: 0 6px 6px 6px; }
+  .tb-handle { height: 16px; }
+  .pc-title-input { font-size: 24px; min-width: 200px; max-width: calc(100vw - 64px); }
+}
 `;
 
 let injected = false;
@@ -102,4 +116,11 @@ export function injectGlobalStyles() {
   style.textContent = css;
   document.head.appendChild(style);
   document.documentElement.lang = 'es';
+  let viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (!viewport) {
+    viewport = document.createElement('meta');
+    viewport.name = 'viewport';
+    document.head.appendChild(viewport);
+  }
+  viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover';
 }

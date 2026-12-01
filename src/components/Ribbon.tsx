@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 
 import type { Paper } from '../data/types';
 import * as bridge from '../editor/bridge';
@@ -44,6 +44,7 @@ export function Ribbon() {
   const ed = useEditor();
   const ws = useWorkspace();
   const root = useRef<React.ComponentRef<typeof View>>(null);
+  const narrow = useWindowDimensions().width < 900;
   const [fmt, setFmt] = useState<bridge.FormatState | null>(null);
   const [popup, setPopup] = useState<{ id: PopupId; x: number } | null>(null);
 
@@ -76,6 +77,7 @@ export function Ribbon() {
 
   return (
     <View ref={root} style={styles.root}>
+      <View style={[styles.tabsRow, narrow && styles.tabsRowNarrow]}>
       <View style={styles.segment}>
         {TABS.map((t) => {
           const active = ed.ribbonTab === t.id;
@@ -92,6 +94,18 @@ export function Ribbon() {
             </Pressable>
           );
         })}
+      </View>
+      {narrow && <View style={{ flex: 1 }} />}
+      <Pressable
+        accessibilityLabel={ed.focusMode ? 'Salir de pantalla completa' : 'Pantalla completa'}
+        onPress={() => {
+          setPopup(null);
+          ed.setFocusMode(!ed.focusMode);
+        }}
+        style={hv(({ hovered }) => [styles.expand, ed.focusMode && styles.expandOn, hovered && !ed.focusMode && { backgroundColor: colors.hover }])}
+      >
+        <Icon name={ed.focusMode ? 'fullscreen-exit' : 'fullscreen'} size={22} color={ed.focusMode ? '#fff' : accents.violet} />
+      </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.commandsScroll} contentContainerStyle={styles.commands} keyboardShouldPersistTaps="always">
         {ed.ribbonTab === 'inicio' && <HomeTab fmt={fmt} openPopup={openPopup} needEditor={needEditor} />}
@@ -556,6 +570,10 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   segment: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: 999, padding: 3 },
+  tabsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tabsRowNarrow: { flexGrow: 1, flexBasis: '100%' },
+  expand: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff' },
+  expandOn: { backgroundColor: accents.violet, borderColor: accents.violet },
   tab: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, alignItems: 'center' },
   tabActive: { backgroundColor: '#fff', shadowColor: accents.violet, shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
   tabText: { fontFamily: font, fontSize: 13, fontWeight: '600', color: colors.textMuted },
