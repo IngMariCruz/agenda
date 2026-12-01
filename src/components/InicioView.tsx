@@ -122,7 +122,9 @@ export function InicioView() {
     <View key="accesos" style={styles.card}>
       <Text style={styles.cardTitle}>Accesos rápidos</Text>
       <View style={styles.tiles}>
-        {ECOSYSTEMS.filter((e) => e.key !== 'inicio').map((e) => {
+        {ECOSYSTEMS.filter((e) => e.key !== 'inicio')
+          .sort((a, b) => Number(b.key === 'descarga') - Number(a.key === 'descarga'))
+          .map((e) => {
           const nb = ws.notebookByEcosystem(e.key);
           if (!nb) return null;
           return (
@@ -164,13 +166,14 @@ export function InicioView() {
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
+      {cards[1]}
       {twoCols ? (
         <View style={styles.cols}>
-          <View style={styles.col}>{[cards[0], cards[2], cards[4]]}</View>
-          <View style={styles.col}>{[cards[1], cards[3]]}</View>
+          <View style={styles.col}>{[cards[0], cards[2]]}</View>
+          <View style={styles.col}>{[cards[3], cards[4]]}</View>
         </View>
       ) : (
-        cards
+        [cards[0], cards[2], cards[3], cards[4]]
       )}
     </ScrollView>
   );

@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -26,6 +27,22 @@ export function BottomNav({ more, setMore }: { more: boolean; setMore(v: boolean
           {SHORTCUTS.map((s) => {
             const nb = ws.notebookByEcosystem(s.key);
             const active = !!nb && current?.id === nb.id && !more;
+            // La Descarga va al centro, más grande y elevada: es la acción principal.
+            if (s.key === 'descarga') {
+              return (
+                <Pressable key={s.key} disabled={!nb} onPress={() => nb && void ws.selectNotebook(nb.id)} style={styles.item} accessibilityLabel={s.label}>
+                  <LinearGradient
+                    colors={[accents.lila, accents.violet, accents.magenta]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={[styles.hero, active && styles.heroActive]}
+                  >
+                    <Icon name="brain" size={28} color="#fff" />
+                  </LinearGradient>
+                  <Text style={[styles.label, styles.heroLabel]}>{s.label}</Text>
+                </Pressable>
+              );
+            }
             return (
               <Pressable key={s.key} disabled={!nb} onPress={() => nb && void ws.selectNotebook(nb.id)} style={styles.item} accessibilityLabel={s.label}>
                 <View style={[styles.iconBox, active && styles.iconBoxActive]}>
@@ -56,7 +73,7 @@ export function MoreSheet({ onClose }: { onClose(): void }) {
         <View style={styles.grabber} />
         <Text style={styles.sheetTitle}>Tus ecosistemas</Text>
         <ScrollView contentContainerStyle={styles.grid}>
-          {ws.notebooks.map((nb) => {
+          {[...ws.notebooks].sort((a, b) => Number(b.ecosystem === 'descarga') - Number(a.ecosystem === 'descarga')).map((nb) => {
             const accent = ecosystemByKey(nb.ecosystem)?.accent ?? nb.color;
             return (
               <Pressable
@@ -116,6 +133,23 @@ const styles = StyleSheet.create({
   iconBox: { width: 40, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   iconBoxActive: { backgroundColor: accents.violet, shadowColor: accents.violet, shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   label: { fontFamily: font, fontSize: 10, fontWeight: '600', color: colors.textMuted },
+  hero: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    marginTop: -30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: colors.background,
+    shadowColor: accents.violet,
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  heroActive: { borderColor: '#fff' },
+  heroLabel: { color: accents.violet, fontWeight: '800' },
   sheetLayer: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(50,39,72,0.35)' },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingBottom: 110, paddingTop: 10, maxHeight: 560 },

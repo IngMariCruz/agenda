@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, SafeAreaView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AuthScreen } from './src/components/AuthScreen';
@@ -10,6 +10,7 @@ import { EmptyPage } from './src/components/EmptyPage';
 import { Icon } from './src/components/Icon';
 import { InicioView } from './src/components/InicioView';
 import { ModuleHeader } from './src/components/ModuleHeader';
+import { TutorialProvider, useTutorial } from './src/components/Onboarding';
 import { OverlayProvider } from './src/components/Overlay';
 import { PageCanvas } from './src/components/PageCanvas';
 import { PagesPanel } from './src/components/PagesPanel';
@@ -46,7 +47,9 @@ function Gate() {
     <WorkspaceProvider repo={auth.repo}>
       <EditorProvider wide={width >= WIDE}>
         <OverlayProvider>
-          <Shell />
+          <TutorialProvider>
+            <Shell />
+          </TutorialProvider>
         </OverlayProvider>
       </EditorProvider>
     </WorkspaceProvider>
@@ -56,6 +59,17 @@ function Gate() {
 function Shell() {
   const ws = useWorkspace();
   const ed = useEditor();
+  const auth = useAuth();
+  const tutorial = useTutorial();
+  const offered = useRef(false);
+
+  // La primera vez que la persona entra, se le ofrece el tutorial (verlo o saltarlo).
+  const { show } = tutorial;
+  useEffect(() => {
+    if (ws.loading || offered.current || auth.tutorialSeen !== false) return;
+    offered.current = true;
+    show(-1);
+  }, [ws.loading, auth.tutorialSeen, show]);
   const { width } = useWindowDimensions();
   const wide = width >= WIDE;
   const [more, setMore] = useState(false);

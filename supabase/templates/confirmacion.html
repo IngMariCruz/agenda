@@ -1,0 +1,24 @@
+<!-- Correo de confirmación de cuenta (Supabase › Authentication › Email Templates › Confirm signup).
+     Asunto sugerido: Confirma tu correo para entrar a Agenda -->
+<div style="margin:0;padding:24px;background:#F3E6F3;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#322748;">
+  <div style="max-width:480px;margin:0 auto;background:#FDF8FD;border-radius:24px;overflow:hidden;border:1px solid #E6DAE6;">
+    <div style="background:linear-gradient(135deg,#CFB2D6,#6331A7,#C14687);background-color:#6331A7;padding:28px 28px 24px;">
+      <div style="font-size:11px;letter-spacing:2px;font-weight:700;color:rgba(255,255,255,0.85);">TU ESPACIO</div>
+      <div style="font-family:'Playfair Display',Georgia,serif;font-size:30px;font-weight:700;color:#ffffff;margin-top:4px;">Agenda</div>
+      <div style="font-size:14px;color:rgba(255,255,255,0.9);margin-top:2px;">Tu vida, en orden.</div>
+    </div>
+    <div style="padding:28px;">
+      <h1 style="font-family:'Playfair Display',Georgia,serif;font-size:22px;margin:0 0 10px;color:#322748;">Confirma tu correo</h1>
+      <p style="font-size:15px;line-height:22px;color:#665E77;margin:0 0 22px;">
+        Gracias por registrarte. Pulsa el botón para confirmar tu correo y entrar a tu espacio.
+      </p>
+      <a href="{{ .ConfirmationURL }}"
+         style="display:inline-block;background:#6331A7;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 26px;border-radius:999px;">
+        Confirmar mi correo
+      </a>
+      <p style="font-size:12px;line-height:18px;color:#938AA3;margin:24px 0 0;">
+        Si no creaste una cuenta en Agenda, ignora este mensaje.
+      </p>
+    </div>
+  </div>
+</div>

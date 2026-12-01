@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { errorMessage } from '../lib/util';
 import { useAuth } from '../state/Auth';
@@ -13,14 +13,35 @@ const MESSAGES: Record<string, string> = {
   'User already registered': 'Ya existe una cuenta con ese correo.',
 };
 
+function hasLinkError() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  const raw = window.location.hash.replace(/^#/, '') || window.location.search.replace(/^\?/, '');
+  const params = new URLSearchParams(raw);
+  return !!(params.get('error') || params.get('error_code'));
+}
+
+function linkError(): string | null {
+  return hasLinkError()
+    ? 'El enlace de confirmación venció o ya se usó. Inicia sesión; si no puedes, regístrate de nuevo para recibir otro correo.'
+    : null;
+}
+
 export function AuthScreen() {
   const auth = useAuth();
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Si el enlace del correo vino con un error (vencido o ya usado), se explica aquí.
+  const [error, setError] = useState<string | null>(linkError);
   const [info, setInfo] = useState<string | null>(null);
+
+  // Se limpia la dirección para que el aviso no vuelva a salir al recargar.
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && hasLinkError()) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
 
   const submit = async () => {
     setError(null);
