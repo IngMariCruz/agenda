@@ -16,6 +16,8 @@ export function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onCl
   const auth = useAuth();
   const overlay = useOverlay();
   const menu = useNotebookMenu();
+  const descarga = ws.notebookByEcosystem('descarga');
+  const onDescarga = !!descarga && ws.selection.notebookId === descarga.id;
 
   return (
     <View style={styles.wrap}>
@@ -31,8 +33,40 @@ export function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onCl
         ) : null}
       </View>
 
+      {/* La Descarga es la entrada principal: va arriba y destacada. */}
+      {descarga && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: onDescarga }}
+          onPress={() => {
+            void ws.selectNotebook(descarga.id);
+            onNavigate?.();
+          }}
+          style={styles.featuredWrap}
+        >
+          {({ hovered }: { hovered?: boolean; pressed: boolean }) => (
+            <LinearGradient
+              colors={[accents.lila, accents.violet, accents.magenta]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.featured, onDescarga && styles.featuredActive, hovered && { opacity: 0.94 }]}
+            >
+              <View style={styles.featuredIcon}>
+                <Icon name="brain" size={22} color={accents.violet} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.featuredTitle}>{descarga.name}</Text>
+                <Text style={styles.featuredSub}>Vacía tu mente</Text>
+              </View>
+              <Icon name="chevron-right" size={20} color="rgba(255,255,255,0.85)" />
+            </LinearGradient>
+          )}
+        </Pressable>
+      )}
+
+      <Text style={styles.sectionLabel}>ECOSISTEMAS</Text>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.list}>
-        {ws.notebooks.map((nb) => {
+        {ws.notebooks.filter((nb) => nb.id !== descarga?.id).map((nb) => {
           const active = ws.selection.notebookId === nb.id;
           return (
             <Pressable
@@ -98,6 +132,13 @@ const styles = StyleSheet.create({
   brandName: { fontFamily: headingFont, fontSize: 21, fontWeight: '700', color: colors.text, flex: 1 },
   close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: 12, paddingBottom: 16, gap: 3 },
+  featuredWrap: { marginHorizontal: 12, marginBottom: 14 },
+  featured: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 14, borderRadius: 20, shadowColor: accents.violet, shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  featuredActive: { borderWidth: 2, borderColor: '#fff' },
+  featuredIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  featuredTitle: { fontFamily: headingFont, fontSize: 18, fontWeight: '700', color: '#fff' },
+  featuredSub: { fontFamily: font, fontSize: 12, color: 'rgba(255,255,255,0.88)' },
+  sectionLabel: { fontFamily: font, fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: colors.textSubtle, paddingHorizontal: 28, paddingBottom: 6 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16 },
   itemActive: { shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   itemText: { fontFamily: font, fontSize: 14, fontWeight: '500', color: colors.textMuted, flex: 1 },

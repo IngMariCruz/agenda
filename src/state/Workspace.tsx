@@ -369,9 +369,13 @@ export function WorkspaceProvider({ repo, children }: { repo: Repo; children: Re
         setNotebooks(nbs);
         setSections(secs);
 
+        // La Descarga es la puerta de entrada: la app siempre abre ahí.
+        const descarga = nbs.find((n) => n.ecosystem === 'descarga');
         const saved = memory.current.selection;
         const savedSection = secs.find((s) => s.id === saved.sectionId);
-        if (savedSection) {
+        if (descarga) {
+          await openNotebookHome(descarga.id);
+        } else if (savedSection) {
           await selectSection(savedSection.id);
           const pages = pagesRef.current[savedSection.id] ?? [];
           if (saved.pageId && pages.some((p) => p.id === saved.pageId)) await selectPage(saved.pageId);

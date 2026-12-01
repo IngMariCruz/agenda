@@ -282,13 +282,13 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Correo de confirmación en español (en la nube se pega en Authentication › Email Templates).
+      "template": {
+        "confirmation": {
+          "subject": "Confirma tu correo para entrar a Agenda",
+          "content_path": "./supabase/templates/confirmacion.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

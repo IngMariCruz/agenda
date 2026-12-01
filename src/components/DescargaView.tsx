@@ -221,8 +221,7 @@ export function DescargaView() {
           >
             <Icon name={ed.dictating ? 'stop' : 'microphone'} size={22} color={ed.dictating ? '#fff' : colors.brand} />
           </Pressable>
-          <Text style={styles.count}>{text.length ? `${text.length} / 8000` : ed.dictating ? '' : 'Pulsa el micrófono para dictar'}</Text>
-          <View style={{ flex: 1 }} />
+          <Text style={styles.count} numberOfLines={1}>{text.length ? `${text.length} / 8000` : ed.dictating ? '' : 'Pulsa el micrófono para dictar'}</Text>
           <Pressable
             onPress={process}
             disabled={!text.trim() || busy || !canUseAi}
@@ -440,7 +439,7 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 6 },
   mic: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: tint(accents.violet, 0.1) },
   micOn: { backgroundColor: accents.magenta },
-  count: { fontFamily: monoFont, fontSize: 12, color: colors.textSubtle },
+  count: { fontFamily: monoFont, fontSize: 12, color: colors.textSubtle, flex: 1, minWidth: 0 },
   primary: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: accents.violet, paddingHorizontal: 20, paddingVertical: 13, borderRadius: 999 },
   primaryText: { fontFamily: font, color: '#fff', fontWeight: '700', fontSize: 14 },
   examples: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

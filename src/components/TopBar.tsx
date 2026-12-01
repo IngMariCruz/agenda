@@ -10,6 +10,7 @@ import { useWorkspace } from '../state/Workspace';
 import { accents, colors, font, headingFont, monoFont } from '../theme';
 import { hv } from './hover';
 import { Icon } from './Icon';
+import { useTutorial } from './Onboarding';
 import { useOverlay } from './Overlay';
 
 function greeting() {
@@ -25,6 +26,7 @@ export function TopBar({ compact }: { compact: boolean }) {
   const ed = useEditor();
   const auth = useAuth();
   const overlay = useOverlay();
+  const tutorial = useTutorial();
 
   const saving = ws.saveState === 'saving';
   const failed = ws.saveState === 'error';
@@ -70,6 +72,7 @@ export function TopBar({ compact }: { compact: boolean }) {
           const n = e.nativeEvent as unknown as { pageX: number };
           overlay.showMenu({ x: n.pageX - 220, y: 64 }, [
             { label: auth.mode === 'supabase' ? auth.email ?? 'Tu cuenta' : 'Modo local (este navegador)', icon: 'account-circle-outline', disabled: true },
+            { label: 'Ver tutorial', icon: 'play-circle-outline', onPress: () => tutorial.show(0) },
             auth.mode === 'local'
               ? { label: 'Configura Supabase en .env.local para sincronizar', icon: 'information-outline', disabled: true }
               : { label: 'Cerrar sesión', icon: 'logout', onPress: () => void ws.flush().then(auth.signOut) },
