@@ -40,7 +40,8 @@ function editorFocused() {
 
 type PopupId = 'font' | 'size' | 'color' | 'highlight' | 'styles' | 'lang' | 'table' | 'pen' | 'highlighter';
 
-export function Ribbon() {
+/** `embedded`: dentro de la hoja de herramientas del celular (sin pantalla completa; los menús abren hacia arriba). */
+export function Ribbon({ embedded }: { embedded?: boolean } = {}) {
   const ed = useEditor();
   const ws = useWorkspace();
   const root = useRef<React.ComponentRef<typeof View>>(null);
@@ -76,7 +77,7 @@ export function Ribbon() {
   };
 
   return (
-    <View ref={root} style={styles.root}>
+    <View ref={root} style={[styles.root, embedded && styles.rootEmbedded]}>
       <View style={[styles.tabsRow, narrow && styles.tabsRowNarrow]}>
       <View style={styles.segment}>
         {TABS.map((t) => {
@@ -96,7 +97,7 @@ export function Ribbon() {
         })}
       </View>
       {narrow && <View style={{ flex: 1 }} />}
-      <Pressable
+      {!embedded && <Pressable
         accessibilityLabel={ed.focusMode ? 'Salir de pantalla completa' : 'Pantalla completa'}
         onPress={() => {
           setPopup(null);
@@ -105,7 +106,7 @@ export function Ribbon() {
         style={hv(({ hovered }) => [styles.expand, ed.focusMode && styles.expandOn, hovered && !ed.focusMode && { backgroundColor: colors.hover }])}
       >
         <Icon name={ed.focusMode ? 'fullscreen-exit' : 'fullscreen'} size={22} color={ed.focusMode ? '#fff' : accents.violet} />
-      </Pressable>
+      </Pressable>}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.commandsScroll} contentContainerStyle={styles.commands} keyboardShouldPersistTaps="always">
         {ed.ribbonTab === 'inicio' && <HomeTab fmt={fmt} openPopup={openPopup} needEditor={needEditor} />}
@@ -116,7 +117,7 @@ export function Ribbon() {
       {popup && (
         <>
           <Pressable style={styles.popupBackdrop} onPress={() => setPopup(null)} />
-          <View style={[styles.popup, { left: popup.x }]}>
+          <View style={[styles.popup, embedded && styles.popupUp, { left: popup.x }]}>
             <PopupContent id={popup.id} fmt={fmt} close={() => setPopup(null)} needEditor={needEditor} />
           </View>
         </>
@@ -569,6 +570,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     zIndex: 20,
   },
+  rootEmbedded: { backgroundColor: 'transparent', borderBottomWidth: 0, borderRadius: 24 },
+  popupUp: { top: undefined, bottom: '100%' },
   segment: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: 999, padding: 3 },
   tabsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tabsRowNarrow: { flexGrow: 1, flexBasis: '100%' },

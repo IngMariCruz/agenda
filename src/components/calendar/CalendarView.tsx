@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { CalendarEvent } from '../../data/types';
 import {
@@ -10,7 +10,6 @@ import {
   monthGridDays,
   monthTitle,
   sameMonth,
-  shortDate,
   todayISO,
   weekDays,
   weekTitle,
@@ -22,6 +21,7 @@ import { accents, colors, font, headingFont, tint } from '../../theme';
 import { hv } from '../hover';
 import { Icon, type IconName } from '../Icon';
 import { DayPanel } from './DayPanel';
+import { CompanionCard, DayList, MonthBars, PlannerBar, WeekList, WeekStrip } from './MobileParts';
 import { EventDialog, type EventDialogTarget } from './EventDialog';
 import { MonthGrid } from './MonthGrid';
 import { TimeGrid } from './TimeGrid';
@@ -58,7 +58,8 @@ export function CalendarView() {
   const { width } = useWindowDimensions();
   const compact = width < 900;
   const { mode, date, setMode, setDate } = planner;
-  const [from, to] = rangeOf(mode, date);
+  // En el celular, el día carga su semana para marcar la franja superior.
+  const [from, to] = rangeOf(compact && mode === 'dia' ? 'semana' : mode, date);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [version, setVersion] = useState(0);
   const [dialog, setDialog] = useState<EventDialogTarget | null>(null);
@@ -170,28 +171,87 @@ export function CalendarView() {
   );
 
   const companion = COMPANION[mode];
+  const edit = (e: CalendarEvent) => setDialog({ event: e, date: e.date, start: e.start_time });
+
+  // Celular (propuesta B): franja de la semana en el día, semana como planeador y mes con barras.
+  if (compact) {
+    return (
+      <View style={styles.root}>
+        {mode === 'dia' ? <PlannerBar /> : null}
+        <View style={styles.mTitleRow}>
+          <Text style={styles.mTitle} numberOfLines={1}>{mode === 'semana' ? weekTitle(date) : monthTitle(date)}</Text>
+          {navButtons}
+        </View>
+        <View style={styles.toolbarRow}>
+          <View style={[styles.segment, styles.segmentFull]} accessibilityRole="tablist">
+            {MODES.map((m) => {
+              const on = m.key === mode;
+              return (
+                <Pressable
+                  key={m.key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setMode(m.key)}
+                  style={[styles.segmentItem, styles.segmentItemFull, on && styles.segmentOn]}
+                >
+                  <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{m.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {todayButton}
+        </View>
+
+        {mode === 'dia' ? (
+          <>
+            <WeekStrip date={date} events={events} onPick={setDate} />
+            <Pressable onPress={() => void openCompanion()} style={styles.notesLink}>
+              <Icon name="notebook-edit-outline" size={16} color={accents.violet} />
+              <Text style={styles.linkText}>Notas del día</Text>
+              <Icon name="chevron-right" size={16} color={accents.violet} />
+            </Pressable>
+            <TimeGrid
+              days={[date]}
+              events={events}
+              compact
+              hideHeader
+              onCreate={(d, time) => setDialog({ event: null, date: d, start: time })}
+              onEdit={edit}
+            />
+          </>
+        ) : (
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.mScroll}>
+            {mode === 'semana' ? (
+              <>
+                <CompanionCard eyebrow="ENFOQUE DE LA SEMANA" text="Tus prioridades y planes de la semana" onPress={() => void openCompanion()} />
+                <WeekList date={date} events={events} onOpenDay={openDay} onEdit={edit} />
+              </>
+            ) : (
+              <>
+                <CompanionCard eyebrow="INTENCIÓN DEL MES" text="Tu intención y actividades del mes" onPress={() => void openCompanion()} />
+                <MonthBars date={date} events={events} onSelect={setDate} />
+                <DayList date={date} events={events} onEdit={edit} onOpenDay={() => openDay(date)} />
+              </>
+            )}
+          </ScrollView>
+        )}
+
+        <Pressable
+          accessibilityLabel="Nuevo evento"
+          onPress={() => setDialog({ event: null, date: mode === 'semana' && isCurrent ? todayISO() : date, start: '09:00' })}
+          style={styles.fab}
+        >
+          <Icon name="plus" size={26} color="#fff" />
+        </Pressable>
+
+        {dialog ? <EventDialog target={dialog} onClose={() => setDialog(null)} onChanged={reload} /> : null}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>
-      {compact ? (
-        <View style={styles.toolbarCompact}>
-          <View style={styles.toolbarRow}>
-            <View style={styles.titleBox}>
-              <Text style={[styles.title, styles.titleCompact]} numberOfLines={1}>
-                {mode === 'dia' ? shortDate(date) : title}
-              </Text>
-              <Text style={styles.count} numberOfLines={1}>{countLabel}</Text>
-            </View>
-            {navButtons}
-          </View>
-          <View style={styles.toolbarRow}>
-            {todayButton}
-            {modeSwitch}
-            <View style={{ flex: 1 }} />
-            {addButton}
-          </View>
-        </View>
-      ) : (
+      {(
         <View style={styles.toolbar}>
           {todayButton}
           {navButtons}
@@ -241,14 +301,6 @@ export function CalendarView() {
         </View>
       )}
 
-      {compact ? (
-        <Pressable onPress={() => void openCompanion()} style={hv(({ hovered }) => [styles.link, styles.linkCompact, hovered && styles.pillHover])}>
-          <Icon name={companion.icon} size={16} color={accents.violet} />
-          <Text style={styles.linkText}>{companion.label}</Text>
-          <Icon name="chevron-right" size={16} color={accents.violet} />
-        </Pressable>
-      ) : null}
-
       {dialog ? <EventDialog target={dialog} onClose={() => setDialog(null)} onChanged={reload} /> : null}
     </View>
   );
@@ -256,6 +308,28 @@ export function CalendarView() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0, gap: 12 },
+  mTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mTitle: { flex: 1, fontFamily: headingFont, fontSize: 24, fontWeight: '700', color: colors.text },
+  segmentFull: { flex: 1 },
+  segmentItemFull: { flex: 1, alignItems: 'center', paddingVertical: 8 },
+  notesLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, marginTop: -4, marginBottom: -4 },
+  mScroll: { gap: 10, paddingBottom: 84 },
+  fab: {
+    position: 'absolute',
+    right: 4,
+    bottom: 8,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: accents.violet,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: accents.violet,
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
   split: { flex: 1, minHeight: 0, flexDirection: 'row', gap: 16 },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   toolbarCompact: { gap: 8 },

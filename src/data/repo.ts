@@ -48,6 +48,8 @@ export interface Repo {
   insertEvent(e: CalendarEvent): Promise<void>;
   updateEvent(id: ID, patch: EventPatch): Promise<void>;
   deleteEvent(id: ID): Promise<void>;
+  /** Eventos cuyo título contiene el texto (los más recientes primero). */
+  searchEvents(q: string): Promise<CalendarEvent[]>;
 
   /** Guarda una imagen y devuelve la referencia que se guarda en la página. */
   uploadImage(data: Blob, mime: string): Promise<string>;

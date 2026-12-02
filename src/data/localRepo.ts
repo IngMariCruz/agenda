@@ -189,6 +189,14 @@ export function createLocalRepo(): Repo {
       d.events = d.events.filter((e) => e.id !== id);
       await save();
     },
+    async searchEvents(q) {
+      const term = q.trim().toLowerCase();
+      if (!term) return [];
+      return (await load()).events
+        .filter((e) => e.title.toLowerCase().includes(term))
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 20);
+    },
 
     async uploadImage(data) {
       return blobToDataUrl(data);

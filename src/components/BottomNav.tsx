@@ -1,112 +1,87 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ecosystemByKey } from '../state/ecosystems';
+import { useMobileNav } from '../state/MobileNav';
+import { usePlanner } from '../state/Planner';
 import { useWorkspace } from '../state/Workspace';
-import { accents, colors, font, headingFont, tint } from '../theme';
+import { accents, colors, font } from '../theme';
 import { Icon, type IconName } from './Icon';
-import { notebookIcon } from './menus';
-import { useOverlay } from './Overlay';
 
-const SHORTCUTS: { key: string; label: string; icon: IconName }[] = [
-  { key: 'inicio', label: 'Mi día', icon: 'home-outline' },
-  { key: 'planeador', label: 'Planeador', icon: 'calendar-month-outline' },
-  { key: 'descarga', label: 'Descarga', icon: 'brain' },
-  { key: 'finanzas', label: 'Finanzas', icon: 'wallet-outline' },
-];
+type Item = 'hoy' | 'calendario' | 'descarga' | 'espacios' | 'buscar';
 
-/** Navegación inferior del móvil, como en THEMIS: cuatro accesos y «Más». */
-export function BottomNav({ more, setMore }: { more: boolean; setMore(v: boolean | ((m: boolean) => boolean)): void }) {
+/** Navegación inferior del celular: Hoy, Calendario, Descarga (al centro), Espacios y Buscar. */
+export function BottomNav() {
   const ws = useWorkspace();
+  const planner = usePlanner();
+  const { tab, setTab } = useMobileNav();
   const current = ws.notebooks.find((n) => n.id === ws.selection.notebookId);
+
+  let active: Item;
+  if (tab) active = tab;
+  else if (current?.ecosystem === 'inicio') active = 'hoy';
+  else if (current?.ecosystem === 'planeador') active = 'calendario';
+  else if (current?.ecosystem === 'descarga') active = 'descarga';
+  else active = 'espacios';
+
+  const go = (item: Item) => {
+    if (item === 'espacios' || item === 'buscar') {
+      setTab(item);
+      return;
+    }
+    setTab(null);
+    if (item === 'calendario') {
+      void planner.openCalendar();
+      return;
+    }
+    const nb = ws.notebookByEcosystem(item === 'hoy' ? 'inicio' : 'descarga');
+    if (nb) void ws.openNotebookHome(nb.id);
+  };
+
+  const tabItem = (item: Item, label: string, icon: IconName) => {
+    const on = active === item;
+    return (
+      <Pressable
+        key={item}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={label}
+        onPress={() => go(item)}
+        style={styles.item}
+      >
+        <View style={[styles.iconBox, on && styles.iconBoxActive]}>
+          <Icon name={icon} size={20} color={on ? '#fff' : colors.textMuted} />
+        </View>
+        <Text style={[styles.label, on && { color: colors.text, fontWeight: '700' }]}>{label}</Text>
+      </Pressable>
+    );
+  };
 
   return (
     <View style={styles.wrap}>
-        <View style={styles.bar}>
-          {SHORTCUTS.map((s) => {
-            const nb = ws.notebookByEcosystem(s.key);
-            const active = !!nb && current?.id === nb.id && !more;
-            // La Descarga va al centro, más grande y elevada: es la acción principal.
-            if (s.key === 'descarga') {
-              return (
-                <Pressable key={s.key} disabled={!nb} onPress={() => nb && void ws.selectNotebook(nb.id)} style={styles.item} accessibilityLabel={s.label}>
-                  <LinearGradient
-                    colors={[accents.lila, accents.violet, accents.magenta]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.hero, active && styles.heroActive]}
-                  >
-                    <Icon name="brain" size={28} color="#fff" />
-                  </LinearGradient>
-                  <Text style={[styles.label, styles.heroLabel]}>{s.label}</Text>
-                </Pressable>
-              );
-            }
-            return (
-              <Pressable key={s.key} disabled={!nb} onPress={() => nb && void ws.selectNotebook(nb.id)} style={styles.item} accessibilityLabel={s.label}>
-                <View style={[styles.iconBox, active && styles.iconBoxActive]}>
-                  <Icon name={s.icon} size={20} color={active ? '#fff' : colors.textMuted} />
-                </View>
-                <Text style={[styles.label, active && { color: colors.text }]}>{s.label}</Text>
-              </Pressable>
-            );
-          })}
-          <Pressable onPress={() => setMore((m) => !m)} style={styles.item} accessibilityLabel="Más módulos">
-            <View style={[styles.iconBox, more && styles.iconBoxActive]}>
-              <Icon name="view-grid-outline" size={20} color={more ? '#fff' : colors.textMuted} />
-            </View>
-            <Text style={[styles.label, more && { color: colors.text }]}>Más</Text>
-          </Pressable>
-        </View>
-    </View>
-  );
-}
-
-export function MoreSheet({ onClose }: { onClose(): void }) {
-  const ws = useWorkspace();
-  const overlay = useOverlay();
-  return (
-    <View style={styles.sheetLayer}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar" />
-      <View style={styles.sheet}>
-        <View style={styles.grabber} />
-        <Text style={styles.sheetTitle}>Tus ecosistemas</Text>
-        <ScrollView contentContainerStyle={styles.grid}>
-          {[...ws.notebooks].sort((a, b) => Number(b.ecosystem === 'descarga') - Number(a.ecosystem === 'descarga')).map((nb) => {
-            const accent = ecosystemByKey(nb.ecosystem)?.accent ?? nb.color;
-            return (
-              <Pressable
-                key={nb.id}
-                onPress={() => {
-                  onClose();
-                  void ws.selectNotebook(nb.id);
-                }}
-                style={styles.tile}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: tint(accent, 0.16) }]}>
-                  <Icon name={notebookIcon(nb)} size={22} color={accent} />
-                </View>
-                <Text style={styles.tileText} numberOfLines={1}>{nb.name}</Text>
-              </Pressable>
-            );
-          })}
-          <Pressable
-            onPress={async () => {
-              const name = await overlay.prompt({ title: 'Nuevo bloc de notas', label: 'Nombre del bloc', okLabel: 'Crear' });
-              if (name !== null) {
-                onClose();
-                void ws.createNotebook(name);
-              }
-            }}
-            style={styles.tile}
+      <View style={styles.bar} accessibilityRole="tablist">
+        {tabItem('hoy', 'Hoy', 'home-outline')}
+        {tabItem('calendario', 'Calendario', 'calendar-month-outline')}
+        {/* La Descarga va al centro, más grande y elevada: es la acción principal. */}
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: active === 'descarga' }}
+          accessibilityLabel="Descarga"
+          onPress={() => go('descarga')}
+          style={styles.item}
+        >
+          <LinearGradient
+            colors={[accents.lila, accents.violet, accents.magenta]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.hero, active === 'descarga' && styles.heroActive]}
           >
-            <View style={[styles.tileIcon, { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong }]}>
-              <Icon name="plus" size={22} color={accents.violet} />
-            </View>
-            <Text style={styles.tileText}>Nuevo bloc</Text>
-          </Pressable>
-        </ScrollView>
+            <Icon name="brain" size={28} color="#fff" />
+          </LinearGradient>
+          <Text style={[styles.label, styles.heroLabel]}>Descarga</Text>
+        </Pressable>
+        {tabItem('espacios', 'Espacios', 'view-grid-outline')}
+        {tabItem('buscar', 'Buscar', 'magnify')}
       </View>
     </View>
   );
@@ -150,13 +125,4 @@ const styles = StyleSheet.create({
   },
   heroActive: { borderColor: '#fff' },
   heroLabel: { color: accents.violet, fontWeight: '800' },
-  sheetLayer: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, justifyContent: 'flex-end' },
-  backdrop: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(50,39,72,0.35)' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingBottom: 110, paddingTop: 10, maxHeight: 560 },
-  grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginBottom: 12 },
-  sheetTitle: { fontFamily: headingFont, fontSize: 20, fontWeight: '700', color: colors.text, marginBottom: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { width: '22%', minWidth: 72, alignItems: 'center', gap: 6, paddingVertical: 6 },
-  tileIcon: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  tileText: { fontFamily: font, fontSize: 11, fontWeight: '600', color: colors.text },
 });

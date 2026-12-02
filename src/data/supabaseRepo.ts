@@ -110,6 +110,14 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
     async deleteEvent(id) {
       check(await sb.from('events').delete().eq('id', id));
     },
+    async searchEvents(q) {
+      const term = q.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
+      if (!term) return [];
+      const rows = check(
+        await sb.from('events').select('*').ilike('title', `%${term}%`).order('date', { ascending: false }).limit(20),
+      ) as CalendarEvent[];
+      return rows.map(normalizeEvent);
+    },
 
     async uploadImage(data, mime) {
       const { data: auth } = await sb.auth.getSession();
