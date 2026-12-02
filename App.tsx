@@ -1,15 +1,20 @@
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, SafeAreaView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AuthScreen } from './src/components/AuthScreen';
-import { BottomNav, MoreSheet } from './src/components/BottomNav';
+import { BottomNav } from './src/components/BottomNav';
 import { CalendarView } from './src/components/calendar/CalendarView';
 import { DescargaView } from './src/components/DescargaView';
 import { EmptyPage } from './src/components/EmptyPage';
 import { Icon } from './src/components/Icon';
 import { InicioView } from './src/components/InicioView';
+import { EspaciosView } from './src/components/mobile/EspaciosView';
+import { HoyView } from './src/components/mobile/HoyView';
+import { NotebookOverview } from './src/components/mobile/NotebookOverview';
+import { PageScreen } from './src/components/mobile/PageScreen';
+import { SearchView } from './src/components/mobile/SearchView';
 import { ModuleHeader } from './src/components/ModuleHeader';
 import { TutorialProvider, useTutorial } from './src/components/Onboarding';
 import { OverlayProvider } from './src/components/Overlay';
@@ -20,8 +25,10 @@ import { HOME_TABS, SectionChips } from './src/components/SectionChips';
 import { Sidebar } from './src/components/Sidebar';
 import { TopBar } from './src/components/TopBar';
 import { AuthProvider, useAuth } from './src/state/Auth';
+import { DescargaProvider } from './src/state/Descarga';
 import { EditorProvider, useEditor } from './src/state/Editor';
 import { ecosystemByKey } from './src/state/ecosystems';
+import { MobileNavProvider, useMobileNav } from './src/state/MobileNav';
 import { PlannerProvider } from './src/state/Planner';
 import { useWorkspace, WorkspaceProvider } from './src/state/Workspace';
 import { accents, cardShadow, colors, font } from './src/theme';
@@ -50,9 +57,13 @@ function Gate() {
       <EditorProvider wide={width >= WIDE}>
         <OverlayProvider>
           <PlannerProvider>
-            <TutorialProvider>
-              <Shell />
-            </TutorialProvider>
+            <MobileNavProvider>
+              <DescargaProvider>
+                <TutorialProvider>
+                  <Shell />
+                </TutorialProvider>
+              </DescargaProvider>
+            </MobileNavProvider>
           </PlannerProvider>
         </OverlayProvider>
       </EditorProvider>
@@ -76,7 +87,18 @@ function Shell() {
   }, [ws.loading, auth.tutorialSeen, show]);
   const { width } = useWindowDimensions();
   const wide = width >= WIDE;
-  const [more, setMore] = useState(false);
+  const { tab } = useMobileNav();
+
+  // En el celular todo empieza en Hoy (su primera tarjeta es la Descarga).
+  const startedMobile = useRef(false);
+  const { loading, notebooks, selection, notebookByEcosystem, openNotebookHome } = ws;
+  useEffect(() => {
+    if (loading || wide || startedMobile.current) return;
+    startedMobile.current = true;
+    const current = notebooks.find((n) => n.id === selection.notebookId);
+    const inicio = notebookByEcosystem('inicio');
+    if (inicio && current?.ecosystem === 'descarga' && !selection.sectionId) void openNotebookHome(inicio.id);
+  }, [loading, wide, notebooks, selection, notebookByEcosystem, openNotebookHome]);
 
   const notebook = ws.notebooks.find((n) => n.id === ws.selection.notebookId);
   const section = ws.sections.find((s) => s.id === ws.selection.sectionId);
@@ -96,6 +118,53 @@ function Shell() {
     return () => window.removeEventListener('keydown', onKey);
   }, [focusMode, setFocusMode]);
 
+  const overlays = (
+    <>
+      {ed.dictating && (
+        <View style={[styles.dictation, !wide && styles.dictationTop]} pointerEvents="none">
+          <View style={styles.dictationDot} />
+          <Icon name="microphone" size={18} color="#fff" />
+          <Text style={styles.dictationText} numberOfLines={1}>{ed.interim || 'Escuchando… habla con calma'}</Text>
+        </View>
+      )}
+      {ws.toast && (
+        <View style={[styles.toast, !wide && !focus && { bottom: 104 }]} pointerEvents="none">
+          <Text style={styles.toastText}>{ws.toast}</Text>
+        </View>
+      )}
+    </>
+  );
+
+  // Celular (propuesta B): cada pantalla trae su propio encabezado; la barra inferior lleva a Hoy,
+  // Calendario, Descarga, Espacios y Buscar. La Descarga y las páginas ocupan toda la pantalla.
+  if (!wide) {
+    let mobile: React.ReactNode;
+    let nav = true;
+    if (ws.loading) mobile = <Splash light />;
+    else if (tab === 'espacios') mobile = <EspaciosView />;
+    else if (tab === 'buscar') mobile = <SearchView />;
+    else if (!notebook) mobile = <EmptyPage />;
+    else if (home && notebook.ecosystem === 'descarga') {
+      mobile = <DescargaView />;
+      nav = false;
+    } else if (home && notebook.ecosystem === 'planeador') mobile = <CalendarView />;
+    else if (home) mobile = <HoyView />;
+    else if (section && ws.selection.pageId) {
+      mobile = <PageScreen notebook={notebook} section={section} />;
+      nav = false;
+    } else mobile = <NotebookOverview notebook={notebook} />;
+
+    return (
+      <SafeAreaView style={styles.app}>
+        <View style={[styles.main, styles.mainCompact]}>
+          <View style={styles.inner}>{mobile}</View>
+        </View>
+        {nav ? <BottomNav /> : null}
+        {overlays}
+      </SafeAreaView>
+    );
+  }
+
   let content: React.ReactNode;
   if (ws.loading) content = <Splash light />;
   else if (!notebook) content = <EmptyPage />;
@@ -112,23 +181,6 @@ function Shell() {
         </View>
       </View>
     );
-
-  const overlays = (
-    <>
-      {ed.dictating && (
-        <View style={styles.dictation} pointerEvents="none">
-          <View style={styles.dictationDot} />
-          <Icon name="microphone" size={18} color="#fff" />
-          <Text style={styles.dictationText} numberOfLines={1}>{ed.interim || 'Escuchando… habla con calma'}</Text>
-        </View>
-      )}
-      {ws.toast && (
-        <View style={[styles.toast, !wide && !focus && { bottom: 104 }]} pointerEvents="none">
-          <Text style={styles.toastText}>{ws.toast}</Text>
-        </View>
-      )}
-    </>
-  );
 
   if (focus) {
     return (
@@ -149,19 +201,17 @@ function Shell() {
       <View style={styles.row}>
         {wide && ed.navOpen && <Sidebar />}
         <View style={styles.column}>
-          <TopBar compact={!wide} />
-          <View style={[styles.main, !wide && styles.mainCompact]}>
+          <TopBar compact={false} />
+          <View style={styles.main}>
             <View style={styles.inner}>
-              {notebook && !ws.loading ? <ModuleHeader notebook={notebook} compact={!wide || !home} slim={(!wide && !home) || calendar} /> : null}
+              {notebook && !ws.loading ? <ModuleHeader notebook={notebook} compact={!home} slim={calendar} /> : null}
               {notebook && !ws.loading ? <SectionChips notebook={notebook} /> : null}
               {content}
             </View>
           </View>
-          {!wide && <BottomNav more={more} setMore={setMore} />}
         </View>
       </View>
 
-      {!wide && more && <MoreSheet onClose={() => setMore(false)} />}
       {overlays}
     </SafeAreaView>
   );
@@ -225,6 +275,7 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
   },
+  dictationTop: { bottom: undefined, top: 16 },
   dictationDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' },
   dictationText: { fontFamily: font, color: '#fff', fontSize: 14, fontWeight: '600' },
   toast: {

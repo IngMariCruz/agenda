@@ -18,12 +18,14 @@ interface Props {
   compact: boolean;
   /** En la semana, tocar el encabezado de un día abre ese día. */
   onOpenDay?(d: string): void;
+  /** Sin la fila de días (el celular ya muestra la franja de la semana). */
+  hideHeader?: boolean;
   onCreate(d: string, time: string | null): void;
   onEdit(e: CalendarEvent): void;
 }
 
 /** Vista de semana o de día: franjas por hora con los eventos a su hora. */
-export function TimeGrid({ days, events, compact, onOpenDay, onCreate, onEdit }: Props) {
+export function TimeGrid({ days, events, compact, onOpenDay, hideHeader, onCreate, onEdit }: Props) {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [now, setNow] = useState(nowMinutes);
   const [today, setToday] = useState(todayISO);
@@ -75,7 +77,7 @@ export function TimeGrid({ days, events, compact, onOpenDay, onCreate, onEdit }:
 
   return (
     <View style={styles.card}>
-      <View style={styles.headRow}>
+      <View style={[styles.headRow, hideHeader && { display: 'none' }]}>
         <View style={{ width: gutter }} />
         {days.map((d) => {
           const isToday = d === today;

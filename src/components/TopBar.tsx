@@ -20,13 +20,28 @@ function greeting() {
   return 'Buenas noches';
 }
 
+/** Menú de la cuenta: correo, tutorial y cerrar sesión. */
+export function useAccountMenu() {
+  const ws = useWorkspace();
+  const auth = useAuth();
+  const overlay = useOverlay();
+  const tutorial = useTutorial();
+  return (anchor: { x: number; y: number }) =>
+    overlay.showMenu(anchor, [
+      { label: auth.mode === 'supabase' ? auth.email ?? 'Tu cuenta' : 'Modo local (este navegador)', icon: 'account-circle-outline', disabled: true },
+      { label: 'Ver tutorial', icon: 'play-circle-outline', onPress: () => tutorial.show(0) },
+      auth.mode === 'local'
+        ? { label: 'Configura Supabase en .env.local para sincronizar', icon: 'information-outline', disabled: true }
+        : { label: 'Cerrar sesión', icon: 'logout', onPress: () => void ws.flush().then(auth.signOut) },
+    ]);
+}
+
 /** Barra superior estilo THEMIS: saludo, buscador, estado de guardado y cuenta. */
 export function TopBar({ compact }: { compact: boolean }) {
   const ws = useWorkspace();
   const ed = useEditor();
   const auth = useAuth();
-  const overlay = useOverlay();
-  const tutorial = useTutorial();
+  const accountMenu = useAccountMenu();
 
   const saving = ws.saveState === 'saving';
   const failed = ws.saveState === 'error';
@@ -70,13 +85,7 @@ export function TopBar({ compact }: { compact: boolean }) {
         accessibilityLabel="Cuenta"
         onPress={(e) => {
           const n = e.nativeEvent as unknown as { pageX: number };
-          overlay.showMenu({ x: n.pageX - 220, y: 64 }, [
-            { label: auth.mode === 'supabase' ? auth.email ?? 'Tu cuenta' : 'Modo local (este navegador)', icon: 'account-circle-outline', disabled: true },
-            { label: 'Ver tutorial', icon: 'play-circle-outline', onPress: () => tutorial.show(0) },
-            auth.mode === 'local'
-              ? { label: 'Configura Supabase en .env.local para sincronizar', icon: 'information-outline', disabled: true }
-              : { label: 'Cerrar sesión', icon: 'logout', onPress: () => void ws.flush().then(auth.signOut) },
-          ]);
+          accountMenu({ x: n.pageX - 220, y: 64 });
         }}
       >
         <LinearGradient colors={[accents.violet, accents.magenta]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
