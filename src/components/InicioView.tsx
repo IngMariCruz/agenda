@@ -2,9 +2,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import type { DescargaItem, PageMeta } from '../data/types';
+import type { CalendarEvent, DescargaItem, PageMeta } from '../data/types';
+import { addDays, shortDate, timeRange, todayISO } from '../lib/dates';
 import { formatShortDate } from '../lib/util';
+import { eventColor } from './calendar/shared';
 import { ECOSYSTEMS, ecosystemByKey } from '../state/ecosystems';
+import { usePlanner } from '../state/Planner';
 import { useWorkspace } from '../state/Workspace';
 import { accents, cardShadow, colors, font, headingFont, monoFont, tint } from '../theme';
 import { hv } from './hover';
@@ -19,19 +22,24 @@ const PROPOSITO: { name: string; icon: IconName; hint: string }[] = [
 /** Resumen de Inicio: tu día, accesos rápidos, lo que falta agendar y lo último que escribiste. */
 export function InicioView() {
   const ws = useWorkspace();
+  const planner = usePlanner();
   const { width } = useWindowDimensions();
   const twoCols = width >= 1100;
   const [recent, setRecent] = useState<PageMeta[]>([]);
   const [pending, setPending] = useState<DescargaItem[]>([]);
+  const [upcoming, setUpcoming] = useState<CalendarEvent[]>([]);
+  const todayIso = todayISO();
 
   useEffect(() => {
     let alive = true;
+    const start = todayISO();
     ws.flush()
-      .then(() => Promise.all([ws.repo.listRecentPages(6), ws.repo.listPendingDescarga()]))
-      .then(([r, p]) => {
+      .then(() => Promise.all([ws.repo.listRecentPages(6), ws.repo.listPendingDescarga(), ws.repo.listEvents(start, addDays(start, 6))]))
+      .then(([r, p, ev]) => {
         if (!alive) return;
         setRecent(r);
         setPending(p);
+        setUpcoming(ev);
       })
       .catch(() => {});
     return () => {
@@ -91,6 +99,35 @@ export function InicioView() {
         <Text style={styles.ctaBtnText}>Vaciar mi mente</Text>
       </Pressable>
     </LinearGradient>,
+
+    // Agenda: hoy y los próximos días
+    <View key="agenda" style={styles.card}>
+      <View style={styles.cardHead}>
+        <Text style={[styles.cardTitle, { flex: 1 }]}>Tu agenda</Text>
+        <Pressable onPress={() => void planner.openCalendar(todayIso)} style={hv(({ hovered }) => [styles.linkBtn, hovered && { backgroundColor: colors.hover }])}>
+          <Icon name="calendar-month-outline" size={16} color={accents.violet} />
+          <Text style={styles.linkText}>Calendario</Text>
+        </Pressable>
+      </View>
+      {upcoming.length === 0 ? (
+        <Text style={styles.empty}>Nada planeado para los próximos 7 días. Lo que tenga fecha en tu Descarga aparecerá aquí.</Text>
+      ) : (
+        upcoming.slice(0, 6).map((e) => {
+          const color = eventColor(e);
+          const day = e.date === todayIso ? 'Hoy' : e.date === addDays(todayIso, 1) ? 'Mañana' : shortDate(e.date);
+          return (
+            <Pressable key={e.id} onPress={() => void planner.openCalendar(e.date, 'dia')} style={hv(({ hovered }) => [styles.row, hovered && { backgroundColor: colors.hover }])}>
+              <View style={[styles.eventBar, { backgroundColor: color }]} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle} numberOfLines={1}>{e.title}</Text>
+                <Text style={styles.rowMeta} numberOfLines={1}>{day} · {timeRange(e.start_time, e.end_time)}</Text>
+              </View>
+            </Pressable>
+          );
+        })
+      )}
+      {upcoming.length > 6 ? <Text style={styles.rowMeta}>y {upcoming.length - 6} más esta semana</Text> : null}
+    </View>,
 
     // Por agendar
     <View key="agendar" style={styles.card}>
@@ -169,11 +206,11 @@ export function InicioView() {
       {cards[1]}
       {twoCols ? (
         <View style={styles.cols}>
-          <View style={styles.col}>{[cards[0], cards[2]]}</View>
-          <View style={styles.col}>{[cards[3], cards[4]]}</View>
+          <View style={styles.col}>{[cards[0], cards[2], cards[3]]}</View>
+          <View style={styles.col}>{[cards[4], cards[5]]}</View>
         </View>
       ) : (
-        [cards[0], cards[2], cards[3], cards[4]]
+        [cards[0], cards[2], cards[3], cards[4], cards[5]]
       )}
     </ScrollView>
   );
@@ -194,6 +231,9 @@ const styles = StyleSheet.create({
   rowTitle: { fontFamily: font, fontSize: 14, fontWeight: '600', color: colors.text },
   rowMeta: { fontFamily: font, fontSize: 12, color: colors.textSubtle, marginTop: 1 },
   date: { fontFamily: monoFont, fontSize: 11, color: colors.textSubtle },
+  eventBar: { width: 4, alignSelf: 'stretch', borderRadius: 2, marginLeft: 4 },
+  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  linkText: { fontFamily: font, fontSize: 13, fontWeight: '700', color: accents.violet },
   cta: { borderWidth: 0, gap: 8 },
   ctaText: { fontFamily: font, fontSize: 14, color: 'rgba(255,255,255,0.9)', lineHeight: 20 },
   ctaBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 18, paddingVertical: 11, borderRadius: 999, marginTop: 6 },

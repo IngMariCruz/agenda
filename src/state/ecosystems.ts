@@ -30,7 +30,8 @@ export interface Ecosystem {
   purpose: string;
   /**
    * Separadores con los que empieza el bloc (el primero es el predeterminado).
-   * Mantener en sincronía con supabase/migrations/20261201020000_separadores_themis.sql.
+   * Mantener en sincronía con supabase/migrations/20261201020000_separadores_themis.sql
+   * (y los nombres del Planeador con 20261202000000_planeador_calendario.sql).
    */
   separators: string[];
 }
@@ -65,8 +66,8 @@ export const ECOSYSTEMS: Ecosystem[] = [
       image: require('../../assets/modules/planeador.png'),
     },
     purpose:
-      'Calendario y tiempo: citas, reuniones, llamadas y tareas con fecha u hora concreta (separador «Agenda», una página por día), planes de la semana («Semana»), intención y actividades del mes («Mes») y reuniones que aún no tienen fecha («Por agendar»).',
-    separators: ['Agenda', 'Semana', 'Mes', 'Por agendar'],
+      'Calendario y tiempo: citas, reuniones, llamadas y tareas con fecha u hora concreta (quedan como eventos en el calendario; el separador «Agenda» guarda notas de cada día), foco y planes de la semana («Enfoque de la semana»), intención y actividades del mes («Intención del mes») y reuniones que aún no tienen fecha («Por agendar»).',
+    separators: ['Agenda', 'Enfoque de la semana', 'Intención del mes', 'Por agendar'],
   },
   {
     key: 'habitos',

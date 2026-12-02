@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform, SafeAreaView, StyleSheet, Text, useWindowD
 
 import { AuthScreen } from './src/components/AuthScreen';
 import { BottomNav, MoreSheet } from './src/components/BottomNav';
+import { CalendarView } from './src/components/calendar/CalendarView';
 import { DescargaView } from './src/components/DescargaView';
 import { EmptyPage } from './src/components/EmptyPage';
 import { Icon } from './src/components/Icon';
@@ -21,6 +22,7 @@ import { TopBar } from './src/components/TopBar';
 import { AuthProvider, useAuth } from './src/state/Auth';
 import { EditorProvider, useEditor } from './src/state/Editor';
 import { ecosystemByKey } from './src/state/ecosystems';
+import { PlannerProvider } from './src/state/Planner';
 import { useWorkspace, WorkspaceProvider } from './src/state/Workspace';
 import { accents, cardShadow, colors, font } from './src/theme';
 import { injectGlobalStyles } from './src/web/globalStyles';
@@ -47,9 +49,11 @@ function Gate() {
     <WorkspaceProvider repo={auth.repo}>
       <EditorProvider wide={width >= WIDE}>
         <OverlayProvider>
-          <TutorialProvider>
-            <Shell />
-          </TutorialProvider>
+          <PlannerProvider>
+            <TutorialProvider>
+              <Shell />
+            </TutorialProvider>
+          </PlannerProvider>
         </OverlayProvider>
       </EditorProvider>
     </WorkspaceProvider>
@@ -77,8 +81,10 @@ function Shell() {
   const notebook = ws.notebooks.find((n) => n.id === ws.selection.notebookId);
   const section = ws.sections.find((s) => s.id === ws.selection.sectionId);
   const accent = ecosystemByKey(notebook?.ecosystem)?.accent ?? notebook?.color ?? accents.violet;
-  // Inicio y Descarga tienen una vista propia cuando no hay separador elegido.
+  // Inicio, Descarga y Planeador tienen una vista propia cuando no hay separador elegido.
   const home = !!notebook?.ecosystem && !!HOME_TABS[notebook.ecosystem] && !ws.selection.sectionId;
+  // El calendario necesita el alto de la pantalla: encabezado reducido.
+  const calendar = home && notebook?.ecosystem === 'planeador';
 
   // Pantalla completa: solo tiene sentido con una hoja abierta.
   const focus = ed.focusMode && !home && !!section && !!ws.page && !ws.loading;
@@ -93,7 +99,8 @@ function Shell() {
   let content: React.ReactNode;
   if (ws.loading) content = <Splash light />;
   else if (!notebook) content = <EmptyPage />;
-  else if (home) content = notebook.ecosystem === 'descarga' ? <DescargaView /> : <InicioView />;
+  else if (home)
+    content = notebook.ecosystem === 'descarga' ? <DescargaView /> : calendar ? <CalendarView /> : <InicioView />;
   else if (!section) content = <EmptyPage />;
   else
     content = (
@@ -145,7 +152,7 @@ function Shell() {
           <TopBar compact={!wide} />
           <View style={[styles.main, !wide && styles.mainCompact]}>
             <View style={styles.inner}>
-              {notebook && !ws.loading ? <ModuleHeader notebook={notebook} compact={!wide || !home} slim={!wide && !home} /> : null}
+              {notebook && !ws.loading ? <ModuleHeader notebook={notebook} compact={!wide || !home} slim={(!wide && !home) || calendar} /> : null}
               {notebook && !ws.loading ? <SectionChips notebook={notebook} /> : null}
               {content}
             </View>

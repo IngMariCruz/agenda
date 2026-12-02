@@ -1,8 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { nowIso } from '../lib/util';
-import { toMeta, type NotebookPatch, type Repo, type SectionPatch } from './repo';
-import { normalizeContent, type DescargaItem, type Notebook, type Page, type PagePatch, type SearchHit, type Section } from './types';
+import { compareEvents, toMeta, type NotebookPatch, type Repo, type SectionPatch } from './repo';
+import {
+  normalizeContent,
+  type CalendarEvent,
+  type DescargaItem,
+  type Notebook,
+  type Page,
+  type PagePatch,
+  type SearchHit,
+  type Section,
+} from './types';
 
 const KEY = 'agenda:local-db:v1';
 
@@ -11,6 +20,7 @@ interface Db {
   sections: Section[];
   pages: Page[];
   descarga: DescargaItem[];
+  events: CalendarEvent[];
 }
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
@@ -33,9 +43,15 @@ export function createLocalRepo(): Repo {
     try {
       const raw = await AsyncStorage.getItem(KEY);
       const parsed = raw ? (JSON.parse(raw) as Partial<Db>) : {};
-      db = { notebooks: parsed.notebooks ?? [], sections: parsed.sections ?? [], pages: parsed.pages ?? [], descarga: parsed.descarga ?? [] };
+      db = {
+        notebooks: parsed.notebooks ?? [],
+        sections: parsed.sections ?? [],
+        pages: parsed.pages ?? [],
+        descarga: parsed.descarga ?? [],
+        events: parsed.events ?? [],
+      };
     } catch {
-      db = { notebooks: [], sections: [], pages: [], descarga: [] };
+      db = { notebooks: [], sections: [], pages: [], descarga: [], events: [] };
     }
     return db;
   }
@@ -154,6 +170,24 @@ export function createLocalRepo(): Repo {
       return (await load()).descarga
         .filter((x) => x.status === 'por_agendar')
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+
+    async listEvents(from, to) {
+      return (await load()).events.filter((e) => e.date >= from && e.date <= to).sort(compareEvents);
+    },
+    async insertEvent(e) {
+      (await load()).events.push(e);
+      await save();
+    },
+    async updateEvent(id, patch) {
+      const d = await load();
+      d.events = d.events.map((e) => (e.id === id ? { ...e, ...patch, updated_at: nowIso() } : e));
+      await save();
+    },
+    async deleteEvent(id) {
+      const d = await load();
+      d.events = d.events.filter((e) => e.id !== id);
+      await save();
     },
 
     async uploadImage(data) {

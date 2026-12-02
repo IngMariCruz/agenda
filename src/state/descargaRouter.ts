@@ -2,11 +2,12 @@
  * Lleva cada elemento que Claude separó de la Descarga a su bloc y separador:
  * - listas con casillas (Finanzas › Deudas, Hogar › Compras…),
  * - una página por receta, que se completa cuando llega la receta buscada,
- * - el Planeador › Agenda, con una página por día, para todo lo que tiene fecha.
+ * - el calendario del Planeador, como evento, para todo lo que tiene fecha.
  */
 import type { ClassifiedItem, Recipe } from '../data/ai';
 import type { Repo } from '../data/repo';
-import type { DescargaItem, DescargaStatus, ID, PageContent, TextBlock } from '../data/types';
+import type { CalendarEvent, DescargaItem, DescargaStatus, ID, PageContent, TextBlock } from '../data/types';
+import { isISODate as isDate, isTime, plusOneHour, shortDate } from '../lib/dates';
 import { escapeHtml, nowIso, uid } from '../lib/util';
 import { ecosystemByKey, type Ecosystem } from './ecosystems';
 
@@ -27,14 +28,22 @@ export interface Destination {
   pageId: ID;
 }
 
+/** Evento creado en el calendario del Planeador. */
+export interface CalendarPlacement {
+  eventId: ID;
+  date: string;
+  time: string | null;
+}
+
 export interface RoutedItem {
   id: ID;
   item: ClassifiedItem;
   ecosystem: Ecosystem | null;
   status: DescargaStatus;
+  /** Página donde quedó la nota (null si solo quedó en el calendario). */
   destination: Destination | null;
-  /** Copia en el Planeador cuando el elemento tiene fecha. */
-  agenda: Destination | null;
+  /** Evento en el calendario cuando el elemento tiene fecha. */
+  calendar: CalendarPlacement | null;
   recipe?: { state: 'buscando' | 'lista' | 'error'; blockId: ID; message?: string };
   error?: string;
 }
@@ -55,21 +64,10 @@ const TODO_KINDS = new Set([
 const TODO = '<span class="tag tag-todo" contenteditable="false" data-checked="false"></span> ';
 const MUTED = 'color: #8A8886';
 
-const isDate = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const isTime = (s: string | null): s is string => !!s && /^\d{2}:\d{2}$/.test(s);
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function localDate(fecha: string) {
-  const [y, m, d] = fecha.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-export function agendaTitle(fecha: string) {
-  return capitalize(localDate(fecha).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
-}
-
 export function shortWhen(fecha: string, hora: string | null) {
-  const day = localDate(fecha).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' });
+  const day = shortDate(fecha);
   return isTime(hora) ? `${day}, ${hora}` : day;
 }
 
@@ -121,11 +119,6 @@ function listLine(id: ID, item: ClassifiedItem) {
   return html;
 }
 
-function agendaLine(id: ID, title: string, hora: string | null, from: string) {
-  const when = isTime(hora) ? hora : 'Todo el día';
-  return `<div data-item="${id}">${TODO}<b>${when}</b> · ${escapeHtml(title)} <span style="${MUTED}">· ${escapeHtml(from)}</span></div>`;
-}
-
 function recipePlaceholder(blockId: ID, item: ClassifiedItem): PageContent {
   return {
     v: 1,
@@ -164,15 +157,32 @@ export function recipeHtml(r: Recipe, fragmento: string) {
 
 // ------------------------------------------------------------- enrutar
 
-async function placeInAgenda(ws: RouterWorkspace, id: ID, title: string, fecha: string, hora: string | null, from: string) {
-  const nb = ws.notebookByEcosystem('planeador');
-  if (!nb) return null;
-  const section = await ws.ensureSection(nb.id, 'Agenda');
-  const title_ = agendaTitle(fecha);
-  // La posición es la fecha (AAAAMMDD): los días quedan en orden.
-  const page = await ws.ensurePage(section.id, title_, { position: Number(fecha.replace(/-/g, '')) });
-  await ws.editPageContent(page.id, (c) => appendToList(c, agendaLine(id, title, hora, from)));
-  return { notebookName: nb.name, sectionName: section.name, sectionId: section.id, pageId: page.id };
+/** Crea el evento en el calendario; dura una hora si tiene hora de inicio. */
+async function placeInCalendar(
+  ws: RouterWorkspace,
+  descargaId: ID,
+  title: string,
+  notes: string,
+  fecha: string,
+  hora: string | null,
+  ecosystem: string,
+): Promise<CalendarPlacement> {
+  const now = nowIso();
+  const event: CalendarEvent = {
+    id: uid(),
+    title: capitalize(title.trim()).slice(0, 300) || 'Evento',
+    notes: notes.trim(),
+    date: fecha,
+    start_time: hora,
+    end_time: hora ? plusOneHour(hora) : null,
+    ecosystem,
+    color: null,
+    descarga_item_id: descargaId,
+    created_at: now,
+    updated_at: now,
+  };
+  await ws.repo.insertEvent(event);
+  return { eventId: event.id, date: fecha, time: hora };
 }
 
 async function routeOne(ws: RouterWorkspace, item: ClassifiedItem): Promise<RoutedItem> {
@@ -184,16 +194,16 @@ async function routeOne(ws: RouterWorkspace, item: ClassifiedItem): Promise<Rout
     nb = ws.notebookByEcosystem(key);
   }
   const ecosystem = ecosystemByKey(key) ?? null;
-  const routed: RoutedItem = { id, item, ecosystem, status: 'ubicado', destination: null, agenda: null };
+  const routed: RoutedItem = { id, item, ecosystem, status: 'ubicado', destination: null, calendar: null };
   if (!nb) return { ...routed, error: 'No existe el bloc de este ecosistema.' };
 
   const fecha = isDate(item.fecha) ? item.fecha : null;
   const hora = isTime(item.hora) ? item.hora : null;
   const defaultSeparator = ecosystem?.separators[0] ?? 'General';
 
-  // Citas con fecha: van directo a la agenda.
+  // Citas con fecha: van directo al calendario.
   if (key === 'planeador' && fecha && !item.requiere_agenda) {
-    routed.destination = await placeInAgenda(ws, id, item.titulo, fecha, hora, 'Descarga');
+    routed.calendar = await placeInCalendar(ws, id, item.titulo, item.detalle, fecha, hora, key);
     return routed;
   }
 
@@ -215,9 +225,9 @@ async function routeOne(ws: RouterWorkspace, item: ClassifiedItem): Promise<Rout
   routed.destination = { notebookName: nb.name, sectionName: section.name, sectionId: section.id, pageId: page.id };
   routed.status = item.requiere_agenda ? 'por_agendar' : 'ubicado';
 
-  // Lo que tiene fecha también queda en el Planeador.
+  // Lo que tiene fecha también queda en el calendario del Planeador.
   if (fecha && !item.requiere_agenda && key !== 'planeador') {
-    routed.agenda = await placeInAgenda(ws, id, item.titulo, fecha, hora, nb.name);
+    routed.calendar = await placeInCalendar(ws, id, item.titulo, item.detalle, fecha, hora, key);
   }
   return routed;
 }
@@ -230,13 +240,13 @@ export async function routeDump(ws: RouterWorkspace, text: string, items: Classi
     try {
       routed.push(await routeOne(ws, item));
     } catch (e) {
-      routed.push({ id: uid(), item, ecosystem: ecosystemByKey(item.ecosistema) ?? null, status: 'ubicado', destination: null, agenda: null, error: String(e) });
+      routed.push({ id: uid(), item, ecosystem: ecosystemByKey(item.ecosistema) ?? null, status: 'ubicado', destination: null, calendar: null, error: String(e) });
     }
   }
 
   const now = nowIso();
   const rows: DescargaItem[] = routed
-    .filter((r) => r.destination)
+    .filter((r) => r.destination || r.calendar)
     .map((r) => ({
       id: r.id,
       ecosystem: r.ecosystem?.key ?? r.item.ecosistema,
@@ -245,7 +255,7 @@ export async function routeDump(ws: RouterWorkspace, text: string, items: Classi
       detail: r.item.detalle,
       status: r.status,
       due_at: isDate(r.item.fecha) ? new Date(`${r.item.fecha}T${isTime(r.item.hora) ? r.item.hora : '00:00'}`).toISOString() : null,
-      page_id: r.destination!.pageId,
+      page_id: r.destination?.pageId ?? null,
       original: r.item.fragmento,
       created_at: now,
       updated_at: now,
@@ -267,7 +277,11 @@ async function saveToDiary(ws: RouterWorkspace, text: string, routed: RoutedItem
     .join('');
   const summary = routed
     .map((r) => {
-      const where = r.destination ? `${r.destination.notebookName} › ${r.destination.sectionName}` : 'Sin ubicar';
+      const places = [
+        r.destination && `${r.destination.notebookName} › ${r.destination.sectionName}`,
+        r.calendar && `Calendario, ${shortWhen(r.calendar.date, r.calendar.time)}`,
+      ].filter(Boolean);
+      const where = places.length ? places.join(' · ') : 'Sin ubicar';
       return `<div>• <b>${escapeHtml(r.item.titulo)}</b> <span style="${MUTED}">→ ${escapeHtml(where)}</span></div>`;
     })
     .join('');
@@ -315,13 +329,16 @@ export async function markRecipeFailed(ws: RouterWorkspace, routed: RoutedItem, 
   }));
 }
 
-/** Pasa un pendiente al Planeador con su fecha y hora, y lo marca como hecho donde estaba. */
-export async function scheduleItem(ws: RouterWorkspace, item: Pick<DescargaItem, 'id' | 'title' | 'page_id' | 'ecosystem'>, fecha: string, hora: string | null) {
+/** Pasa un pendiente al calendario con su fecha y hora, y lo marca como hecho donde estaba. */
+export async function scheduleItem(
+  ws: RouterWorkspace,
+  item: Pick<DescargaItem, 'id' | 'title' | 'detail' | 'page_id' | 'ecosystem'>,
+  fecha: string,
+  hora: string | null,
+) {
   if (!isDate(fecha)) throw new Error('Elige una fecha válida.');
-  const from = ecosystemByKey(item.ecosystem)?.name ?? 'Descarga';
-  const title = capitalize(item.title.replace(/^agendar\s+/i, ''));
-  const agenda = await placeInAgenda(ws, item.id, title, fecha, isTime(hora) ? hora : null, from);
-  if (!agenda) throw new Error('No existe el bloc Planeador.');
+  const title = item.title.replace(/^agendar\s+/i, '');
+  const placement = await placeInCalendar(ws, item.id, title, item.detail, fecha, isTime(hora) ? hora : null, item.ecosystem);
   if (item.page_id) {
     await ws
       .editPageContent(item.page_id, (c) => checkItem(c, item.id, `Agendado: ${shortWhen(fecha, hora)}`))
@@ -329,5 +346,5 @@ export async function scheduleItem(ws: RouterWorkspace, item: Pick<DescargaItem,
   }
   const due = new Date(`${fecha}T${isTime(hora) ? hora : '00:00'}`).toISOString();
   await ws.repo.updateDescargaItem(item.id, { status: 'agendado', due_at: due });
-  return agenda;
+  return placement;
 }

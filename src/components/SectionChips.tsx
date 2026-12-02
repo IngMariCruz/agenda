@@ -14,6 +14,7 @@ import { anchorOf, useOverlay } from './Overlay';
 export const HOME_TABS: Record<string, { label: string; icon: IconName }> = {
   inicio: { label: 'Resumen', icon: 'view-dashboard-outline' },
   descarga: { label: 'Vaciar mente', icon: 'brain' },
+  planeador: { label: 'Calendario', icon: 'calendar-month-outline' },
 };
 
 /** Separadores del bloc como píldoras. */

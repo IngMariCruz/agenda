@@ -1,4 +1,15 @@
-import type { DescargaItem, ID, Notebook, Page, PageMeta, PagePatch, SearchHit, Section } from './types';
+import type {
+  CalendarEvent,
+  DescargaItem,
+  EventPatch,
+  ID,
+  Notebook,
+  Page,
+  PageMeta,
+  PagePatch,
+  SearchHit,
+  Section,
+} from './types';
 
 export type NotebookPatch = Partial<Pick<Notebook, 'name' | 'color' | 'icon' | 'position'>>;
 export type SectionPatch = Partial<Pick<Section, 'name' | 'color' | 'position' | 'notebook_id'>>;
@@ -32,6 +43,12 @@ export interface Repo {
   /** Elementos que todavía necesitan fecha y hora. */
   listPendingDescarga(): Promise<DescargaItem[]>;
 
+  /** Eventos del calendario entre dos fechas `AAAA-MM-DD` (ambas incluidas). */
+  listEvents(from: string, to: string): Promise<CalendarEvent[]>;
+  insertEvent(e: CalendarEvent): Promise<void>;
+  updateEvent(id: ID, patch: EventPatch): Promise<void>;
+  deleteEvent(id: ID): Promise<void>;
+
   /** Guarda una imagen y devuelve la referencia que se guarda en la página. */
   uploadImage(data: Blob, mime: string): Promise<string>;
   /** Convierte una referencia guardada en una URL que se pueda mostrar. */
@@ -39,6 +56,20 @@ export interface Repo {
 }
 
 export const PAGE_META_COLUMNS = 'id,section_id,title,level,position,created_at,updated_at';
+
+/** Postgres devuelve `HH:MM:SS`; la app trabaja con `HH:MM`. */
+export function normalizeEvent(e: CalendarEvent): CalendarEvent {
+  const hm = (t: string | null) => (t ? t.slice(0, 5) : null);
+  return { ...e, notes: e.notes ?? '', start_time: hm(e.start_time), end_time: hm(e.end_time) };
+}
+
+/** Orden del día: primero «todo el día», luego por hora de inicio. */
+export function compareEvents(a: CalendarEvent, b: CalendarEvent): number {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  const sa = a.start_time ?? '', sb = b.start_time ?? '';
+  if (sa !== sb) return sa < sb ? -1 : 1;
+  return a.created_at.localeCompare(b.created_at);
+}
 
 export function toMeta(p: Page): PageMeta {
   const { id, section_id, title, level, position, created_at, updated_at } = p;
