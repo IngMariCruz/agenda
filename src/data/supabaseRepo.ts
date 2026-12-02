@@ -2,8 +2,17 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ASSETS_BUCKET } from '../lib/supabase';
 import { uid } from '../lib/util';
-import { PAGE_META_COLUMNS, type Repo } from './repo';
-import { normalizeContent, type DescargaItem, type Notebook, type Page, type PageMeta, type SearchHit, type Section } from './types';
+import { compareEvents, normalizeEvent, PAGE_META_COLUMNS, type Repo } from './repo';
+import {
+  normalizeContent,
+  type CalendarEvent,
+  type DescargaItem,
+  type Notebook,
+  type Page,
+  type PageMeta,
+  type SearchHit,
+  type Section,
+} from './types';
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -84,6 +93,22 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       return check(
         await sb.from('descarga_items').select('*').eq('status', 'por_agendar').order('created_at', { ascending: false }),
       ) as DescargaItem[];
+    },
+
+    async listEvents(from, to) {
+      const rows = check(
+        await sb.from('events').select('*').gte('date', from).lte('date', to).order('date').order('start_time', { nullsFirst: true }),
+      ) as CalendarEvent[];
+      return rows.map(normalizeEvent).sort(compareEvents);
+    },
+    async insertEvent(e) {
+      check(await sb.from('events').insert(e));
+    },
+    async updateEvent(id, patch) {
+      check(await sb.from('events').update(patch).eq('id', id));
+    },
+    async deleteEvent(id) {
+      check(await sb.from('events').delete().eq('id', id));
     },
 
     async uploadImage(data, mime) {

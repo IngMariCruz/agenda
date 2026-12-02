@@ -304,7 +304,8 @@ export function WorkspaceProvider({ repo, children }: { repo: Repo; children: Re
   const selectNotebook = useCallback(
     async (notebookId: ID) => {
       const nb = notebooksRef.current.find((n) => n.id === notebookId);
-      if (nb?.ecosystem === 'descarga' || nb?.ecosystem === 'inicio') {
+      // Estos blocs abren su vista principal (Descarga, Resumen, Calendario).
+      if (nb?.ecosystem === 'descarga' || nb?.ecosystem === 'inicio' || nb?.ecosystem === 'planeador') {
         await applySelection({ notebookId, sectionId: null, pageId: null });
         return;
       }

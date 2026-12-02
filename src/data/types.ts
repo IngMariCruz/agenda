@@ -111,6 +111,28 @@ export interface DescargaItem {
   updated_at: string;
 }
 
+/** Algo planeado en el calendario del Planeador. Fechas y horas locales. */
+export interface CalendarEvent {
+  id: ID;
+  title: string;
+  notes: string;
+  /** Día del evento, `AAAA-MM-DD`. */
+  date: string;
+  /** `HH:MM`; null = todo el día. */
+  start_time: string | null;
+  end_time: string | null;
+  /** Ecosistema de origen (define el color). */
+  ecosystem: string | null;
+  color: string | null;
+  descarga_item_id: ID | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type EventPatch = Partial<
+  Pick<CalendarEvent, 'title' | 'notes' | 'date' | 'start_time' | 'end_time' | 'ecosystem' | 'color'>
+>;
+
 export type PagePatch = Partial<Pick<Page, 'title' | 'content' | 'plain_text' | 'level' | 'position' | 'section_id'>>;
 
 export const emptyContent = (): PageContent => ({ v: 1, paper: 'none', blocks: [], strokes: [] });

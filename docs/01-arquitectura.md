@@ -145,8 +145,8 @@ Person(persona, "Persona usuaria")
 System_Boundary(agenda, "Agenda") {
   Container(web, "App web (SPA)", "Expo · React Native Web · TypeScript", "Interfaz THEMIS, editor de páginas (texto, voz, tinta), pantalla de Descarga y enrutado de lo que devuelve la IA.")
   Container(auth, "Supabase Auth", "GoTrue", "Registro, inicio de sesión y emisión de JWT.")
-  Container(rest, "API de datos", "PostgREST", "CRUD de blocs, separadores, páginas y elementos de descarga.")
-  ContainerDb(db, "Base de datos", "PostgreSQL 17", "notebooks, sections, pages, descarga_items; RLS por usuario; función search_pages.")
+  Container(rest, "API de datos", "PostgREST", "CRUD de blocs, separadores, páginas, elementos de descarga y eventos del calendario.")
+  ContainerDb(db, "Base de datos", "PostgreSQL 17", "notebooks, sections, pages, descarga_items, events; RLS por usuario; función search_pages.")
   Container(storage, "Storage", "Supabase Storage", "Bucket privado page-assets con las imágenes de las páginas.")
   Container(fn, "Función «descarga»", "Edge Function · Deno · Anthropic SDK", "Valida la sesión, arma el prompt, llama a Claude y devuelve JSON. Guarda la clave de Anthropic como secreto.")
 }
@@ -184,9 +184,10 @@ Container_Boundary(web, "App web (SPA)") {
   Component(canvas, "Lienzo de página", "PageCanvas.web.tsx + editor/*", "Cuadros de texto enriquecido (contentEditable), imágenes y tinta con presión.")
   Component(toolbar, "Barra de la página", "Ribbon.tsx", "Texto · Insertar · Dibujar · Vista y botón de pantalla completa.")
   Component(descargaView, "Pantalla de Descarga", "DescargaView.tsx", "Vaciar mente, prompts, dictado, resultados y lista Por agendar.")
-  Component(router, "Enrutador de la Descarga", "state/descargaRouter.ts", "Convierte la clasificación en separadores, páginas, líneas, recetas y agenda.")
+  Component(calendar, "Calendario del Planeador", "components/calendar/* · state/Planner.tsx", "Vistas Día, Semana y Mes; crear, editar y eliminar eventos.")
+  Component(router, "Enrutador de la Descarga", "state/descargaRouter.ts", "Convierte la clasificación en separadores, páginas, líneas, recetas y eventos del calendario.")
   Component(ai, "Cliente de IA", "data/ai.ts", "Invoca la función «descarga» con el contexto de ecosistemas.")
-  Component(repo, "Repositorio de datos", "data/supabaseRepo.ts · data/localRepo.ts", "Contrato Repo: CRUD, búsqueda, imágenes y elementos de descarga.")
+  Component(repo, "Repositorio de datos", "data/supabaseRepo.ts · data/localRepo.ts", "Contrato Repo: CRUD, búsqueda, imágenes, elementos de descarga y eventos.")
   Component(ecos, "Catálogo de ecosistemas", "state/ecosystems.ts", "Clave, propósito, separadores, encabezado e ilustración de cada ecosistema.")
 }
 
@@ -197,6 +198,9 @@ Container(storage, "Storage", "Supabase")
 Rel(shell, nav, "Renderiza")
 Rel(shell, canvas, "Renderiza")
 Rel(shell, descargaView, "Renderiza en la vista principal de Descarga")
+Rel(shell, calendar, "Renderiza en la vista principal del Planeador")
+Rel(calendar, repo, "listEvents · insertEvent · updateEvent · deleteEvent")
+Rel(calendar, workspace, "Abre las notas del día y los separadores del Planeador")
 Rel(nav, workspace, "Selecciona y crea blocs, separadores y páginas")
 Rel(canvas, workspace, "Guarda contenido de la página")
 Rel(toolbar, editorState, "Cambia herramienta y formato")
@@ -204,7 +208,7 @@ Rel(editorState, canvas, "Envía órdenes al lienzo registrado")
 Rel(descargaView, ai, "Pide clasificación y recetas")
 Rel(descargaView, router, "Ubica los elementos")
 Rel(router, workspace, "ensureSection · ensurePage · editPageContent")
-Rel(router, repo, "Registra descarga_items")
+Rel(router, repo, "Registra descarga_items y crea eventos")
 Rel(descargaView, ecos, "Propósitos y separadores para la IA")
 Rel(workspace, repo, "Lee y escribe")
 Rel(authState, repo, "Crea según el modo")
@@ -334,7 +338,7 @@ Rel(fn, claude, "Messages API", "HTTPS")
 
 La vista lógica describe el modelo de dominio y las responsabilidades, sin importar dónde se ejecutan.
 
-**Modelo de dominio.** Una persona (usuario de Supabase Auth) tiene muchos blocs; cada bloc tiene separadores; cada separador tiene páginas. El contenido de una página es un documento JSON con bloques y trazos. Los elementos de la Descarga apuntan a la página donde quedaron.
+**Modelo de dominio.** Una persona (usuario de Supabase Auth) tiene muchos blocs; cada bloc tiene separadores; cada separador tiene páginas. El contenido de una página es un documento JSON con bloques y trazos. Los elementos de la Descarga apuntan a la página donde quedaron. Los eventos del calendario del Planeador son registros propios (fecha, hora de inicio y fin o «todo el día») y pueden venir de un elemento de la Descarga.
 
 ```plantuml
 @startuml Vista_Logica_Dominio
@@ -404,6 +408,16 @@ class ElementoDescarga <<descarga_items>> {
   due_at : timestamptz [0..1]
   original : text
 }
+class Evento <<events>> {
+  id : uuid
+  title : text
+  notes : text
+  date : date
+  start_time : time [0..1]
+  end_time : time [0..1]
+  ecosystem : text [0..1]
+  color : text [0..1]
+}
 class Ecosistema <<catálogo en código>> {
   key
   name
@@ -422,6 +436,8 @@ Bloque <|-- BloqueTexto
 Bloque <|-- BloqueImagen
 Usuario "1" -- "0..*" ElementoDescarga
 ElementoDescarga "0..*" --> "0..1" Pagina : página donde quedó
+Usuario "1" -- "0..*" Evento
+Evento "0..*" --> "0..1" ElementoDescarga : descarga_item_id
 Bloc "0..*" ..> "0..1" Ecosistema : ecosystem = key
 @enduml
 ```
@@ -433,7 +449,7 @@ Bloc "0..*" ..> "0..1" Ecosistema : ecosystem = key
 title Vista lógica — Estados de un elemento de descarga
 [*] --> ubicado : la IA lo clasifica y\nel enrutador lo ubica
 [*] --> por_agendar : requiere fecha y hora
-por_agendar --> agendado : la persona elige fecha/hora\n(se copia al Planeador y se marca hecho)
+por_agendar --> agendado : la persona elige fecha/hora\n(se crea el evento y se marca hecho)
 por_agendar --> descartado : la persona lo descarta
 ubicado --> [*]
 agendado --> [*]
@@ -448,6 +464,7 @@ descartado --> [*]
 | Catálogo de ecosistemas | Fuente única de clave, nombre, propósito (para la IA), separadores iniciales, encabezado e ilustración. |
 | Espacio de trabajo | Estado de la navegación, caché de páginas, cola de guardado, creación idempotente de separadores y páginas (`ensureSection`, `ensurePage`) y edición segura de páginas que no están abiertas (`editPageContent`). |
 | Enrutador de la Descarga | Reglas deterministas que deciden dónde va cada elemento (ver §5.5 y el documento de IA). |
+| Calendario del Planeador | Vista principal del Planeador: Mes (cuadrícula de seis semanas), Semana y Día (franjas por hora con la línea de la hora actual). Crea, edita y elimina eventos; enlaza con las notas del día, el enfoque de la semana y la intención del mes. |
 | Función «descarga» | Única frontera con la IA: valida, autentica, arma el prompt y restringe la salida a un esquema. |
 | Repositorio | Contrato `Repo` con dos implementaciones (Supabase y local) para que la interfaz no dependa del backend. |
 
@@ -674,11 +691,11 @@ edge --> claude : HTTPS
    - `finanzas / por_agendar` — «Agendar reunión para definir precios de diciembre», `requiere_agenda = true`.
    - `planeador / cita` — «Cita con el odontólogo», fecha del viernes, 15:00 → «Agenda».
    - `bienestar / emocion` — «Me siento un poco estresada con todo» → «Ánimo».
-4. El enrutador ubica cada elemento en orden: crea el separador o la página si faltan y agrega una línea con casilla al bloque de lista; la cita va a la página del día en Planeador › Agenda; la receta crea su propia página con «Buscando receta…».
+4. El enrutador ubica cada elemento en orden: crea el separador o la página si faltan y agrega una línea con casilla al bloque de lista; la cita se crea como evento en el calendario del Planeador (viernes, 15:00 a 16:00); la receta crea su propia página con «Buscando receta…».
 5. Se registran los elementos en `descarga_items` y se guarda la descarga completa en Descarga › Diario.
 6. La pantalla muestra «Así quedó organizado» y la reunión aparece en **Por agendar**.
 7. En paralelo, la app pide la receta; la función busca en internet y la receta se escribe en su página (ingredientes con casillas, pasos y fuente).
-8. Más tarde, la persona pone fecha y hora a la reunión: se agrega a Planeador › Agenda en ese día y la línea original en Finanzas se marca como hecha («Agendado: …»).
+8. Más tarde, la persona pone fecha y hora a la reunión: se crea el evento en el calendario y la línea original en Finanzas se marca como hecha («Agendado: …»).
 
 **Flujos alternos.**
 
@@ -725,6 +742,9 @@ loop por cada elemento (en orden)
   W -> DB : INSERT sections/pages (si faltan)
   R -> W : editPageContent(página, agregar línea)
   W -> DB : UPDATE pages (guardado agrupado)
+  opt el elemento tiene fecha
+    R -> DB : INSERT events
+  end
 end
 R -> DB : INSERT descarga_items
 R -> W : createPageWithContent(Descarga › Diario)
@@ -756,12 +776,13 @@ end
 | D7 | Clave de ecosistema en `notebooks.ecosystem` | Reconocer por nombre | La persona puede renombrar sus blocs sin romper la Descarga. |
 | D8 | Separadores del catálogo + los de la persona en el prompt | Lista fija | La IA puede usar separadores que la persona creó. |
 | D9 | Vercel para la web | EAS Hosting; Netlify | Importación directa desde GitHub y publicación en cada push. |
+| D10 | Eventos del calendario en su propia tabla (`events`) | Líneas en una página por día | Las vistas Día, Semana y Mes necesitan consultar por rango de fechas y ubicar cada evento a su hora; las páginas del día quedan para las notas. |
 
 ---
 
 ## 7. Seguridad y privacidad
 
-- **Aislamiento por persona:** las políticas RLS exigen `user_id = auth.uid()` en `notebooks`, `sections`, `pages` y `descarga_items`; al insertar un separador o una página se comprueba que el padre también sea de la misma persona. En Storage, cada archivo vive en una carpeta con el id de la persona. Se verificó que otra sesión no ve blocs, páginas ni resultados de búsqueda ajenos.
+- **Aislamiento por persona:** las políticas RLS exigen `user_id = auth.uid()` en `notebooks`, `sections`, `pages`, `descarga_items` y `events`; al insertar un separador o una página se comprueba que el padre también sea de la misma persona. En Storage, cada archivo vive en una carpeta con el id de la persona. Se verificó que otra sesión no ve blocs, páginas ni resultados de búsqueda ajenos.
 - **Búsqueda:** `search_pages` es `security invoker`, por lo que respeta RLS.
 - **Secretos:** la clave de Anthropic solo existe como secreto de Supabase (nube) y en `supabase/functions/.env` (local, ignorado por git). La clave pública de Supabase viaja en la web por diseño.
 - **Qué se envía a Anthropic:** el texto de la descarga, los nombres y propósitos de los ecosistemas y sus separadores, la fecha y la zona horaria; para recetas, solo el nombre del plato. No se envían el correo ni el resto de las notas.

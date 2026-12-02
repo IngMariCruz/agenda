@@ -124,7 +124,7 @@ Fecha y hora actual de la persona: lunes, 1 de diciembre de 2026, 14:30 (hoy es 
 
 Ecosistemas disponibles:
 - planeador («Planeador»): Calendario y tiempo: citas, reuniones… 
-  Separadores: Agenda, Semana, Mes, Por agendar
+  Separadores: Agenda, Enfoque de la semana, Intención del mes, Por agendar
 - finanzas («Finanzas»): Dinero: presupuesto y distribución del mes («Presupuesto»)…
   Separadores: Presupuesto, Movimientos, Deudas, Ahorro, Inversiones, Junta mensual, Pagos
 - … (los demás ecosistemas que existan en la cuenta)
@@ -143,7 +143,7 @@ Le debo 20.000 a mi mamá. Quiero hacer un cheesecake de limón…
 
 | Clave | Qué recibe | Separadores |
 | --- | --- | --- |
-| `planeador` | Citas, reuniones y tareas con fecha u hora; planes de la semana; intención y actividades del mes; reuniones sin fecha | Agenda · Semana · Mes · Por agendar |
+| `planeador` | Citas, reuniones y tareas con fecha u hora (quedan como eventos del calendario); foco de la semana; intención y actividades del mes; reuniones sin fecha | Agenda (notas por día) · Enfoque de la semana · Intención del mes · Por agendar |
 | `habitos` | Hábitos por crear, mantener o dejar; retos de 30 días; metas de hábitos | Reto de 30 días · Registro semanal · Metas |
 | `hogar` | Tareas y reparaciones y quién las hace; limpieza; compras, mercado e inventario; acuerdos de convivencia | Reparto de la carga · Limpieza · Inventario · Contrato familiar |
 | `finanzas` | Presupuesto; pagos, gastos e ingresos; deudas; ahorro; inversiones; junta mensual, precios y negocio | Presupuesto · Movimientos · Deudas · Ahorro · Inversiones · Junta mensual |
@@ -222,8 +222,7 @@ if (¿Existe el bloc de ese ecosistema?) then (no)
   :Usar el bloc Descarga;
 endif
 if (¿planeador con fecha y sin requiere_agenda?) then (sí)
-  :Planeador › Agenda › página del día\n(título «Viernes, 4 de diciembre de 2026»);
-  :Línea «15:00 · Cita con el odontólogo»;
+  :Evento en el calendario del Planeador\n(viernes 4 de diciembre, 15:00 a 16:00);
   stop
 elseif (¿tipo = receta con plato?) then (sí)
   :Separador sugerido (o el primero del ecosistema);
@@ -237,7 +236,7 @@ else
   if (¿requiere_agenda?) then (sí)
     :Marcar «Por agendar»\nestado = por_agendar;
   elseif (¿tiene fecha y no es planeador?) then (sí)
-    :Copiar también a Planeador › Agenda\nen la página del día;
+    :Crear también el evento\nen el calendario del Planeador;
   endif
   stop
 endif
@@ -251,12 +250,12 @@ endif
 | Separador y página | Se buscan por nombre sin distinguir mayúsculas; si no existen, se crean (`ensureSection`, `ensurePage`). |
 | Línea de lista | `<div data-item="id">☐ <b>Título</b> · fecha si la hay · Descarga 1 dic</div>`, más una línea de detalle si existe. |
 | Con casilla | `tarea`, `por_agendar`, `cita`, `deuda_por_pagar`, `deuda_por_cobrar`, `pago`, `compra`, `recordatorio`, `evento`, `habito`. Los demás tipos usan viñeta (•). |
-| Agenda | Una página por día en Planeador › Agenda; su posición es la fecha (AAAAMMDD), así quedan ordenadas. «Todo el día» si no hay hora. |
+| Calendario | Lo que tiene fecha se crea como evento (tabla `events`) con el título, el detalle como notas y el ecosistema de origen (define el color). Con hora dura una hora; sin hora queda «todo el día». Se ve en las vistas Día, Semana y Mes del Planeador. |
 | Fechas y horas inválidas | Se ignoran (solo se aceptan AAAA-MM-DD y HH:MM). |
 | Recetas | La página se crea de inmediato; la receta se busca en paralelo. Al llegar se escribe título, porciones, tiempo, ingredientes con casillas, pasos numerados, notas y fuente. Si falla, la página explica el motivo. |
-| Registro | Cada elemento ubicado se guarda en `descarga_items` (estado `ubicado` o `por_agendar`, página, fecha, fragmento original). |
+| Registro | Cada elemento ubicado se guarda en `descarga_items` (estado `ubicado` o `por_agendar`, página si la hay, fecha, fragmento original). El evento guarda el id del elemento en `descarga_item_id`. |
 | Diario | El texto completo y la lista «Así quedó organizado» se guardan como una página nueva en Descarga › Diario. |
-| Agendar después | Al elegir fecha y hora en «Por agendar»: se agrega la línea a la Agenda de ese día, la línea original se marca hecha y cambia a «Agendado: jue, 3 dic, 10:30», y el estado pasa a `agendado`. |
+| Agendar después | Al elegir fecha y hora en «Por agendar»: se crea el evento en el calendario (sin «Agendar» al inicio del título), la línea original se marca hecha y cambia a «Agendado: jue, 3 dic, 10:30», y el estado pasa a `agendado`. |
 | Seguridad del contenido | Todo texto que viene de la IA o de internet se escapa antes de insertarlo como HTML; solo se aceptan enlaces `http(s)`. |
 
 ---

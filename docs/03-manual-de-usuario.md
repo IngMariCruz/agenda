@@ -12,17 +12,18 @@ Funciona en computador, tableta y celular, desde el navegador. Para dictar por v
 1. [Primeros pasos](#1-primeros-pasos)
 2. [Conoce la pantalla](#2-conoce-la-pantalla)
 3. [La Descarga: vacía tu mente](#3-la-descarga-vacía-tu-mente)
-4. [Escribir en las páginas](#4-escribir-en-las-páginas)
-5. [Dictar por voz](#5-dictar-por-voz)
-6. [Dibujar con lápiz o dedo](#6-dibujar-con-lápiz-o-dedo)
-7. [Insertar imágenes, tablas y más](#7-insertar-imágenes-tablas-y-más)
-8. [Vista y pantalla completa](#8-vista-y-pantalla-completa)
-9. [Organizar blocs, separadores y páginas](#9-organizar-blocs-separadores-y-páginas)
-10. [Buscar](#10-buscar)
-11. [Inicio: tu resumen del día](#11-inicio-tu-resumen-del-día)
-12. [En el celular](#12-en-el-celular)
-13. [Atajos de teclado](#13-atajos-de-teclado)
-14. [Preguntas frecuentes](#14-preguntas-frecuentes)
+4. [El Planeador: tu calendario](#4-el-planeador-tu-calendario)
+5. [Escribir en las páginas](#5-escribir-en-las-páginas)
+6. [Dictar por voz](#6-dictar-por-voz)
+7. [Dibujar con lápiz o dedo](#7-dibujar-con-lápiz-o-dedo)
+8. [Insertar imágenes, tablas y más](#8-insertar-imágenes-tablas-y-más)
+9. [Vista y pantalla completa](#9-vista-y-pantalla-completa)
+10. [Organizar blocs, separadores y páginas](#10-organizar-blocs-separadores-y-páginas)
+11. [Buscar](#11-buscar)
+12. [Inicio: tu resumen del día](#12-inicio-tu-resumen-del-día)
+13. [En el celular](#13-en-el-celular)
+14. [Atajos de teclado](#14-atajos-de-teclado)
+15. [Preguntas frecuentes](#15-preguntas-frecuentes)
 
 ---
 
@@ -46,7 +47,7 @@ Al entrar por primera vez ya tienes **13 blocs de notas**, uno por cada área de
 | --- | --- | --- |
 | **Descarga** | Vaciar la mente; la app lo ordena | Mis notas · Diario |
 | Inicio | Tu día y tu semana | Bienvenida · Hoy me propongo · Mi día · Mi semana |
-| Planeador | Citas, reuniones y planes | Agenda · Semana · Mes · Por agendar |
+| Planeador | Tu calendario: citas, reuniones y planes | Agenda · Enfoque de la semana · Intención del mes · Por agendar |
 | Hábitos | Hábitos y retos | Reto de 30 días · Registro semanal · Metas |
 | Hogar | La casa y quién hace qué | Reparto de la carga · Limpieza · Inventario · Contrato familiar |
 | Finanzas | Tu dinero | Presupuesto · Movimientos · Deudas · Ahorro · Inversiones · Junta mensual |
@@ -104,16 +105,16 @@ La Descarga es el corazón de la app. Escribe o dicta **sin orden** todo lo que 
 | «Le debo 20.000 a mi mamá» | Finanzas › Deudas, como tarea con casilla |
 | «Quiero hacer un cheesecake de limón» | Recetas › Postres: una página con la receta buscada en internet (ingredientes, pasos y fuente) |
 | «Tengo que reunirme para definir precios» | En su ecosistema, marcada **Por agendar** |
-| «El viernes a las 3 tengo odontólogo» | Planeador › Agenda, en la página de ese día |
+| «El viernes a las 3 tengo odontólogo» | El calendario del Planeador, el viernes de 3 a 4 p. m. |
 | «Gasté 45 mil en el mercado» | Finanzas › Movimientos |
 | «Estoy un poco estresada» | Bienestar › Ánimo |
 | «Agradezco la tarde con mi familia» | Descarga › Mis notas |
 
-Si mencionas una fecha (por ejemplo, «pagar el arriendo el 5»), además de su ecosistema aparece en **Planeador › Agenda** ese día.
+Si mencionas una fecha (por ejemplo, «pagar el arriendo el 5»), además de su ecosistema aparece en el **calendario del Planeador** ese día.
 
 ### Los resultados
 
-Debajo aparece **Así quedó organizado**: un resumen y la lista por ecosistema con el destino de cada idea. Pulsa **Ver** para abrir la página donde quedó. Las recetas muestran *Buscando receta en internet…* y luego *Receta agregada*.
+Debajo aparece **Así quedó organizado**: un resumen y la lista por ecosistema con el destino de cada idea. Pulsa **Ver** para abrir la página donde quedó, o el ícono de calendario para ver ese día en el Planeador. Las recetas muestran *Buscando receta en internet…* y luego *Receta agregada*.
 
 El texto completo de tu descarga queda guardado en **Descarga › Diario**.
 
@@ -122,7 +123,7 @@ El texto completo de tu descarga queda guardado en **Descarga › Diario**.
 Las reuniones o citas sin fecha aparecen en la sección **Por agendar** de la Descarga:
 
 1. Elige la **fecha** y, si la sabes, la **hora**.
-2. Pulsa **Agendar**: se agrega al Planeador ese día y, donde estaba, queda marcada como hecha con la nota *Agendado: …*.
+2. Pulsa **Agendar**: aparece en el calendario del Planeador ese día y, donde estaba, queda marcada como hecha con la nota *Agendado: …*.
 3. Si ya no aplica, pulsa la **✕** para descartarla.
 
 También ves lo pendiente por agendar en **Inicio › Resumen**.
@@ -131,7 +132,44 @@ También ves lo pendiente por agendar en **Inicio › Resumen**.
 
 ---
 
-## 4. Escribir en las páginas
+## 4. El Planeador: tu calendario
+
+El Planeador abre en **Calendario**: la vista general de tu mes, tu semana o tu día. Todo lo que tiene fecha (lo que agregas tú y lo que la Descarga ubica) aparece aquí.
+
+### Mes, Semana y Día
+
+Cambia de vista con el selector **Día · Semana · Mes**. La app recuerda la que usaste la última vez.
+
+| Vista | Qué muestra |
+| --- | --- |
+| **Mes** | Una cuadrícula con las seis semanas del mes. Cada día muestra sus eventos (con hora o de todo el día) y *N más* si no caben. Hoy aparece en un círculo violeta. |
+| **Semana** | Los siete días en columnas, con franjas por hora. Cada evento ocupa el espacio de su duración y una línea roja marca la hora actual. Arriba están los eventos de todo el día. |
+| **Día** | Las franjas por hora de un solo día y, en la computadora, la **Agenda del día** con lo planeado en orden. |
+
+- **Hoy** vuelve al día de hoy; **‹ ›** avanzan o retroceden un mes, una semana o un día.
+- En el mes, toca el **número de un día** para abrir ese día, o *N más* para ver todo lo que tiene.
+- En la semana, toca el **encabezado de un día** para abrirlo.
+- Debajo del título ves cuántos eventos hay en el periodo.
+
+### Crear, editar y eliminar eventos
+
+1. Pulsa **+ Evento**, toca una **hora vacía** en la semana o el día (empieza a esa hora o a la media hora) o toca un **día vacío** en el mes (queda *todo el día*).
+2. Escribe el título y ajusta la fecha, las horas (o activa **Todo el día**), el color y las notas.
+3. Pulsa **Guardar**.
+
+Para editar, toca el evento. Para eliminarlo, abre el evento, pulsa la papelera y confirma con **Sí, eliminar**. Los eventos que vienen de la Descarga indican de qué ecosistema salieron y toman su color.
+
+### Notas, enfoque e intención
+
+Cada vista tiene un acceso a su separador del Planeador:
+
+- **Día → Notas del día:** abre (o crea) la página de ese día en el separador *Agenda* para escribir, dictar o dibujar.
+- **Semana → Enfoque de la semana:** tus prioridades y planes de la semana.
+- **Mes → Intención del mes:** tu intención y actividades del mes.
+
+---
+
+## 5. Escribir en las páginas
 
 1. Abre un bloc, elige un separador y una página (o crea una con **+**).
 2. Escribe el **título** arriba. Pulsa **Enter** para pasar al contenido.
@@ -156,13 +194,13 @@ También ves lo pendiente por agendar en **Inicio › Resumen**.
 | Estilo | Título 1, Título 2, Título 3, Normal, Cita, Código |
 | Tareas pendientes | Casilla que se marca con un toque |
 | Importante · Pregunta | Etiquetas ★ y ? |
-| Dictar | Dictado por voz (ver sección 5) |
+| Dictar | Dictado por voz (ver sección 6) |
 
 Para dar formato, primero haz clic dentro de un cuadro de texto o selecciona el texto.
 
 ---
 
-## 5. Dictar por voz
+## 6. Dictar por voz
 
 1. Haz clic dentro de un cuadro de texto (o abre la Descarga).
 2. Pulsa **Dictar** (o el micrófono de la Descarga). La primera vez el navegador pide permiso para usar el micrófono: acéptalo.
@@ -185,7 +223,7 @@ El idioma se cambia en el botón junto a **Dictar** (Colombia, México, España,
 
 ---
 
-## 6. Dibujar con lápiz o dedo
+## 7. Dibujar con lápiz o dedo
 
 Abre la pestaña **Dibujar**:
 
@@ -199,7 +237,7 @@ Abre la pestaña **Dibujar**:
 
 ---
 
-## 7. Insertar imágenes, tablas y más
+## 8. Insertar imágenes, tablas y más
 
 Pestaña **Insertar**:
 
@@ -216,7 +254,7 @@ Las imágenes se pueden mover y cambiar de tamaño (esquina inferior derecha). P
 
 ---
 
-## 8. Vista y pantalla completa
+## 9. Vista y pantalla completa
 
 Pestaña **Vista**:
 
@@ -228,7 +266,7 @@ Pestaña **Vista**:
 
 ---
 
-## 9. Organizar blocs, separadores y páginas
+## 10. Organizar blocs, separadores y páginas
 
 Haz **clic derecho** (o deja el dedo presionado en el celular) sobre un bloc, un separador o una página:
 
@@ -244,27 +282,29 @@ Haz **clic derecho** (o deja el dedo presionado en el celular) sobre un bloc, un
 
 ---
 
-## 10. Buscar
+## 11. Buscar
 
 Escribe en el **buscador** de la barra superior (o pulsa **Ctrl+E**). Busca en los títulos y el texto de todas tus páginas. Toca un resultado para abrir la página.
 
 ---
 
-## 11. Inicio: tu resumen del día
+## 12. Inicio: tu resumen del día
 
 El bloc **Inicio** abre en **Resumen**:
 
 - **Tu día:** accesos a *Hoy me propongo*, *Mi día* y *Mi semana*.
 - **¿Algo dando vueltas en tu cabeza?:** acceso directo a la Descarga.
+- **Tu agenda:** lo planeado para hoy y los próximos días; pulsa un evento para abrir ese día en el calendario.
 - **Por agendar:** lo que la Descarga dejó sin fecha.
 - **Accesos rápidos:** todos tus ecosistemas.
 - **Lo último que escribiste:** tus páginas más recientes.
 
 ---
 
-## 12. En el celular
+## 13. En el celular
 
 - **Barra inferior:** *Mi día*, *Planeador*, **Descarga** (el botón grande del centro), *Finanzas* y **Más** (todos tus blocs y *Nuevo bloc*).
+- En el **Planeador**, el calendario se adapta a la pantalla: en el mes cada día muestra barras de color con sus eventos, y la semana muestra los siete días con sus horas. Usa **+** para agregar un evento.
 - Las páginas se cambian con las píldoras que están sobre la hoja.
 - Usa **pantalla completa** (⛶ junto a *Vista*) para ver y escribir con más espacio.
 - Para mover un cuadro de texto con el dedo, primero tócalo para editarlo y luego arrastra su barrita. Las imágenes se seleccionan con un toque y se mueven con el siguiente.
@@ -273,7 +313,7 @@ El bloc **Inicio** abre en **Resumen**:
 
 ---
 
-## 13. Atajos de teclado
+## 14. Atajos de teclado
 
 | Atajo | Acción |
 | --- | --- |
@@ -289,7 +329,7 @@ El bloc **Inicio** abre en **Resumen**:
 
 ---
 
-## 14. Preguntas frecuentes
+## 15. Preguntas frecuentes
 
 **El dictado no funciona.**
 Usa Chrome, Edge o Safari (Firefox no lo admite). Revisa que el navegador tenga permiso de micrófono: en el candado de la barra de direcciones. En Windows también puedes usar el dictado del sistema con **Win + H**.

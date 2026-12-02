@@ -6,11 +6,13 @@ import { aiAvailable, classifyDump, findRecipe } from '../data/ai';
 import type { DescargaItem } from '../data/types';
 import { dictationSupported, dictationUnsupportedMessage } from '../editor/dictation';
 import { errorMessage } from '../lib/util';
-import { fillRecipe, markRecipeFailed, routeDump, scheduleItem, type Destination, type RoutedItem } from '../state/descargaRouter';
+import { fillRecipe, markRecipeFailed, routeDump, scheduleItem, shortWhen, type Destination, type RoutedItem } from '../state/descargaRouter';
 import { useEditor } from '../state/Editor';
 import { ECOSYSTEMS, ecosystemByKey } from '../state/ecosystems';
+import { usePlanner } from '../state/Planner';
 import { useWorkspace } from '../state/Workspace';
 import { accents, colors, font, headingFont, monoFont, tint } from '../theme';
+import { DateTimeInput } from './DateTimeInput';
 import { hv } from './hover';
 import { Icon, type IconName } from './Icon';
 
@@ -51,6 +53,7 @@ const joinText = (prev: string, add: string) => (prev && !/\s$/.test(prev) ? `${
 export function DescargaView() {
   const ws = useWorkspace();
   const ed = useEditor();
+  const planner = usePlanner();
   const [text, setText] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -266,7 +269,12 @@ export function DescargaView() {
                   <Text style={styles.groupTitle}>{items[0].destination?.notebookName ?? eco?.name ?? key}</Text>
                 </View>
                 {items.map((r) => (
-                  <RoutedRow key={r.id} routed={r} onOpen={(d) => void ws.openPageAnywhere(d.sectionId, d.pageId)} />
+                  <RoutedRow
+                    key={r.id}
+                    routed={r}
+                    onOpen={(d) => void ws.openPageAnywhere(d.sectionId, d.pageId)}
+                    onOpenDay={(day) => void planner.openCalendar(day, 'dia')}
+                  />
                 ))}
               </View>
             );
@@ -285,7 +293,7 @@ export function DescargaView() {
             <Icon name="calendar-question" size={18} color={colors.danger} />
             <Text style={styles.sectionTitle}>Por agendar ({pending.length})</Text>
           </View>
-          <Text style={styles.summary}>Cuando tengas fecha y hora, agéndalo y pasará al Planeador.</Text>
+          <Text style={styles.summary}>Cuando tengas fecha y hora, agéndalo y aparecerá en el calendario del Planeador.</Text>
           {pending.map((p) => (
             <PendingRow key={p.id} item={p} onDone={refreshPending} />
           ))}
@@ -295,17 +303,18 @@ export function DescargaView() {
   );
 }
 
-function RoutedRow({ routed, onOpen }: { routed: RoutedItem; onOpen(d: Destination): void }) {
-  const { item, destination, agenda, recipe } = routed;
+function RoutedRow({ routed, onOpen, onOpenDay }: { routed: RoutedItem; onOpen(d: Destination): void; onOpenDay(day: string): void }) {
+  const { item, destination, calendar, recipe } = routed;
+  const when = calendar ? `Calendario, ${shortWhen(calendar.date, calendar.time)}` : null;
   return (
     <View style={styles.row}>
       <Icon name={KIND_ICON[item.tipo] ?? 'checkbox-blank-outline'} size={18} color={colors.textMuted} style={{ marginTop: 2 }} />
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>{item.titulo}</Text>
-        {destination ? (
+        {destination || calendar ? (
           <Text style={styles.rowMeta}>
-            → {destination.notebookName} › {destination.sectionName}
-            {agenda ? `  ·  también en ${agenda.notebookName} › ${agenda.sectionName}` : ''}
+            → {destination ? `${destination.notebookName} › ${destination.sectionName}` : when}
+            {destination && when ? `  ·  también en el ${when.charAt(0).toLowerCase()}${when.slice(1)}` : ''}
           </Text>
         ) : (
           <Text style={[styles.rowMeta, { color: colors.danger }]}>{routed.error ?? 'No se pudo ubicar'}</Text>
@@ -315,6 +324,16 @@ function RoutedRow({ routed, onOpen }: { routed: RoutedItem; onOpen(d: Destinati
         {recipe?.state === 'lista' ? <Text style={[styles.badge, styles.badgeOk]}>Receta agregada</Text> : null}
         {recipe?.state === 'error' ? <Text style={[styles.badge, styles.badgeWarn]}>{recipe.message ?? 'No se encontró la receta'}</Text> : null}
       </View>
+      {calendar ? (
+        <Pressable
+          accessibilityLabel="Ver en el calendario"
+          onPress={() => onOpenDay(calendar.date)}
+          style={hv(({ hovered }) => [styles.small, styles.smallIcon, hovered && { backgroundColor: colors.navHover }])}
+        >
+          <Icon name="calendar-arrow-right" size={18} color={accents.violet} />
+          {!destination ? <Text style={styles.smallText}>Ver</Text> : null}
+        </Pressable>
+      ) : null}
       {destination ? (
         <Pressable onPress={() => onOpen(destination)} style={hv(({ hovered }) => [styles.small, hovered && { backgroundColor: colors.navHover }])}>
           <Text style={styles.smallText}>Ver</Text>
@@ -335,8 +354,8 @@ function PendingRow({ item, onDone }: { item: DescargaItem; onDone(): void }) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return ws.notify('Elige la fecha (y la hora si la sabes).');
     setBusy(true);
     try {
-      const agenda = await scheduleItem(ws, item, fecha, /^\d{2}:\d{2}$/.test(hora) ? hora : null);
-      ws.notify(`Agendado en ${agenda.notebookName} › ${agenda.sectionName}`);
+      const placed = await scheduleItem(ws, item, fecha, /^\d{2}:\d{2}$/.test(hora) ? hora : null);
+      ws.notify(`Agendado en el calendario: ${shortWhen(placed.date, placed.time)}`);
       onDone();
     } catch (e) {
       ws.notify(errorMessage(e));
@@ -368,37 +387,6 @@ function PendingRow({ item, onDone }: { item: DescargaItem; onDone(): void }) {
         </Pressable>
       </View>
     </View>
-  );
-}
-
-/** Selector de fecha u hora: nativo del navegador en web, texto en el móvil. */
-function DateTimeInput({ kind, value, onChange }: { kind: 'date' | 'time'; value: string; onChange(v: string): void }) {
-  if (Platform.OS === 'web') {
-    return (
-      <input
-        type={kind}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={kind === 'date' ? 'Fecha' : 'Hora'}
-        style={{
-          fontFamily: font,
-          fontSize: 13,
-          padding: '6px 10px',
-          border: `1px solid ${colors.border}`,
-          borderRadius: 999,
-          color: colors.text,
-          background: '#fff',
-        }}
-      />
-    );
-  }
-  return (
-    <TextInput
-      value={value}
-      onChangeText={onChange}
-      placeholder={kind === 'date' ? 'AAAA-MM-DD' : 'HH:MM'}
-      style={[styles.nativeInput, { width: kind === 'date' ? 110 : 70 }]}
-    />
   );
 }
 
@@ -462,9 +450,9 @@ const styles = StyleSheet.create({
   badgeOk: { color: accents.teal },
   small: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 },
   smallText: { fontFamily: font, fontSize: 13, color: accents.violet, fontWeight: '700' },
+  smallIcon: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8 },
   smallPrimary: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: accents.violet },
   smallPrimaryText: { fontFamily: font, fontSize: 13, color: '#fff', fontWeight: '600' },
   scheduleControls: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  nativeInput: { fontFamily: font, fontSize: 13, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 4 },
   link: { fontFamily: font, fontSize: 13, color: accents.violet, marginTop: 8, fontWeight: '700' },
 });
